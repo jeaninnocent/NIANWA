@@ -1,0 +1,615 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paramètres — NianwaSafe</title>
+    <link rel="stylesheet" href="{% static 'Nianwa/css/all-fixed.min.css' %}">
+    <style>
+        :root {
+            --primary:#4361ee; --secondary:#3f37c9; --success:#4cc9f0;
+            --danger:#f72585; --warning:#f8961e; --dark:#2b2d42;
+            --light:#f8f9fa; --gray:#8d99ae; --bg-color:#edf2f4;
+            --card-bg:#ffffff; --border-radius:12px;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;}
+        body{background-color:var(--bg-color);color:var(--dark);}
+
+        /* ── Layout ── */
+        .dashboard-layout{min-height:100vh;display:flex;}
+        .sidebar{width:250px;background:var(--card-bg);display:flex;flex-direction:column;padding:1.5rem;box-shadow:2px 0 10px rgba(0,0,0,0.05);flex-shrink:0;}
+        .sidebar .brand{font-size:1.25rem;font-weight:700;margin-bottom:2rem;display:flex;gap:.5rem;align-items:center;color:var(--primary);}
+        .sidebar nav a{display:flex;align-items:center;gap:.5rem;color:var(--gray);text-decoration:none;padding:.75rem;border-radius:6px;margin-bottom:.25rem;transition:.3s;font-weight:500;}
+        .sidebar nav a.active,.sidebar nav a:hover{background:rgba(67,97,238,.1);color:var(--primary);border-right:4px solid var(--primary);padding-left:calc(.75rem - 4px);}
+
+        /* Sidebar profile footer */
+        .sidebar-profile{margin-top:auto;border-top:1px solid #e2e8f0;padding-top:1rem;display:flex;align-items:center;gap:10px;}
+        .sidebar-profile .sp-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;}
+        .sidebar-profile .sp-avatar-init{width:38px;height:38px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;flex-shrink:0;}
+        .sidebar-profile .info{overflow:hidden;flex:1;}
+        .sidebar-profile .info strong{display:block;font-size:13px;color:var(--dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .sidebar-profile .info small{font-size:11px;color:var(--gray);}
+        .btn-logout-side{background:none;border:none;color:var(--gray);cursor:pointer;font-size:16px;padding:4px 6px;border-radius:4px;transition:.2s;}
+        .btn-logout-side:hover{color:var(--danger);background:rgba(247,37,133,.08);}
+
+        /* ── Main ── */
+        .main-content{flex:1;padding:2rem;overflow-y:auto;}
+        header{margin-bottom:2rem;}
+        header h1{font-size:24px;color:var(--dark);margin-bottom:.25rem;}
+        header p{color:var(--gray);font-size:14px;}
+
+        /* ── Cards ── */
+        .card{background:var(--card-bg);padding:1.5rem;border-radius:var(--border-radius);box-shadow:0 2px 4px rgba(0,0,0,.05);margin-bottom:1.5rem;}
+        .section-title{font-size:1rem;font-weight:600;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem;color:var(--dark);}
+        .section-title i{color:var(--primary);}
+
+        /* ── Avatar upload ── */
+        .profile-header{display:flex;align-items:center;gap:1.25rem;margin-bottom:1.5rem;padding-bottom:1.5rem;border-bottom:1px solid #e5e7eb;}
+        .avatar-wrapper{position:relative;width:80px;height:80px;border-radius:50%;cursor:pointer;flex-shrink:0;overflow:hidden;}
+        .avatar-wrapper img.avatar-img{width:80px;height:80px;border-radius:50%;object-fit:cover;display:block;}
+        .avatar-initials{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;font-size:1.75rem;font-weight:700;color:#fff;}
+        .avatar-overlay{position:absolute;inset:0;background:rgba(0,0,0,.45);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:.25s;color:#fff;font-size:11px;gap:3px;}
+        .avatar-overlay i{font-size:18px;}
+        .avatar-wrapper:hover .avatar-overlay{opacity:1;}
+        .profile-info h3{font-size:17px;font-weight:700;margin-bottom:4px;}
+        .profile-info .badge{display:inline-flex;align-items:center;gap:4px;background:rgba(67,97,238,.1);color:var(--primary);font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;}
+        .profile-info small{display:block;margin-top:5px;font-size:12px;color:var(--gray);}
+
+        /* ── Form ── */
+        .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;}
+        .form-group{margin-bottom:1rem;}
+        .form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:.4rem;color:var(--dark);}
+        .form-group .hint{font-size:12px;color:var(--gray);margin-top:4px;}
+        input[type="text"],input[type="email"],input[type="password"],input[type="number"],select{
+            width:100%;padding:.7rem .85rem;border:1.5px solid #e5e7eb;border-radius:8px;
+            outline:none;font-family:inherit;font-size:14px;color:var(--dark);background:#fff;transition:.25s;}
+        input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(67,97,238,.12);}
+        input[readonly]{background:var(--bg-color);cursor:not-allowed;color:var(--gray);}
+
+        /* ── Setting items ── */
+        .setting-item{display:flex;justify-content:space-between;align-items:center;padding:1rem 0;border-bottom:1px solid #e5e7eb;gap:1rem;}
+        .setting-item:last-child{border-bottom:none;padding-bottom:0;}
+        .setting-info h4{font-size:14px;font-weight:600;margin-bottom:3px;}
+        .setting-info p{font-size:12.5px;color:var(--gray);}
+
+        /* ── Toggle ── */
+        .toggle-switch{position:relative;width:48px;height:26px;background:#cbd5e1;border-radius:13px;cursor:pointer;transition:.3s;flex-shrink:0;}
+        .toggle-switch.active{background:var(--success);}
+        .toggle-switch::after{content:'';position:absolute;width:22px;height:22px;background:#fff;border-radius:50%;top:2px;left:2px;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.15);}
+        .toggle-switch.active::after{left:24px;}
+
+        /* ── Buttons ── */
+        .btn-primary{padding:.7rem 1.4rem;background:var(--primary);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px;transition:.25s;display:inline-flex;align-items:center;gap:.4rem;}
+        .btn-primary:hover{background:var(--secondary);}
+        .btn-secondary{padding:.7rem 1.4rem;background:var(--light);color:var(--dark);border:1.5px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:14px;transition:.25s;display:inline-flex;align-items:center;gap:.4rem;}
+        .btn-secondary:hover{background:#e0e0e0;}
+        .btn-danger{padding:.7rem 1.4rem;background:var(--danger);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;transition:.25s;display:inline-flex;align-items:center;gap:.4rem;}
+        .btn-danger:hover{background:#d41070;}
+        .button-group{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem;}
+
+        /* ── Feedback ── */
+        .alert-feedback{display:none;padding:.9rem 1rem;border-radius:8px;font-size:13.5px;margin-bottom:1rem;align-items:center;gap:.6rem;}
+        .alert-feedback.success,.alert-feedback.messages-success{background:rgba(6,214,160,.1);color:#059669;border:1px solid #a7f3d0;display:flex;}
+        .alert-feedback.error,.alert-feedback.messages-error{background:rgba(247,37,133,.1);color:var(--danger);border:1px solid #fecdd3;display:flex;}
+        .alert-feedback.info,.alert-feedback.messages-info{background:rgba(67,97,238,.08);color:var(--primary);border:1px solid #bfdbfe;display:flex;}
+
+        /* Status dot */
+        .status-dot{width:10px;height:10px;border-radius:50%;background:#cbd5e1;display:inline-block;margin-right:6px;}
+
+        /* ── Modale déconnexion ── */
+        .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;}
+        .modal-overlay.open{display:flex;}
+        .modal-box{background:var(--card-bg);border-radius:var(--border-radius);padding:32px;width:90%;max-width:400px;box-shadow:0 20px 40px rgba(0,0,0,.15);text-align:center;animation:popIn .25s ease;}
+        @keyframes popIn{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:scale(1);}}
+        .modal-icon{width:60px;height:60px;border-radius:50%;background:rgba(247,37,133,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
+        .modal-icon i{font-size:26px;color:var(--danger);}
+        .modal-box h3{font-size:18px;margin-bottom:8px;}
+        .modal-box p{font-size:14px;color:var(--gray);margin-bottom:24px;line-height:1.6;}
+        .modal-actions{display:flex;gap:12px;}
+        .btn-cancel{flex:1;padding:11px;background:var(--light);border:1.5px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;}
+        .btn-confirm-logout{flex:1;padding:11px;background:var(--danger);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:.2s;}
+        .btn-confirm-logout:hover{background:#d41070;}
+
+        /* ── Responsive ── */
+        @media(max-width:768px){
+            .dashboard-layout{flex-direction:column;}
+            .sidebar{width:100%;flex-direction:row;padding:.75rem;align-items:center;overflow-x:auto;}
+            .sidebar .brand{margin-bottom:0;margin-right:1rem;white-space:nowrap;font-size:1rem;}
+            .sidebar nav{display:flex;flex:1;overflow-x:auto;gap:0;}
+            .sidebar nav a{margin:0;padding:.5rem .75rem;font-size:.8rem;flex-shrink:0;}
+            .sidebar-profile{display:none;}
+            .main-content{padding:1rem;}
+            .form-row{grid-template-columns:1fr;}
+            .button-group{flex-direction:column;}
+            .button-group button,.button-group a{width:100%;}
+            .profile-header{flex-direction:column;text-align:center;}
+        }
+        @media(max-width:480px){
+            .main-content{padding:.75rem;}
+            .card{padding:1rem;}
+            .setting-item{flex-direction:column;align-items:flex-start;gap:.75rem;}
+        }
+    </style>
+</head>
+<body>
+
+<!-- ════════════ MODALE DÉCONNEXION ════════════ -->
+<div class="modal-overlay" id="logout-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+        <div class="modal-icon"><i class="fa-solid fa-right-from-bracket"></i></div>
+        <h3>Déconnexion</h3>
+        <p>Êtes-vous sûr de vouloir vous déconnecter de NianwaSafe ?<br>Votre session sera fermée.</p>
+        <div class="modal-actions">
+            <button class="btn-cancel" id="modal-cancel">Annuler</button>
+            <form method="post" action="{% url 'logout' %}" style="flex:1;">
+                {% csrf_token %}
+                <button type="submit" class="btn-confirm-logout" style="width:100%;">
+                    <i class="fa-solid fa-right-from-bracket"></i> Se déconnecter
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-layout">
+
+    <!-- ════════════ SIDEBAR ════════════ -->
+    <aside class="sidebar">
+        <div class="brand"><i class="fa-solid fa-heart-pulse"></i> NianwaSafe</div>
+        <nav>
+            <a href="{% url 'dashboard' %}"><i class="fa-solid fa-chart-pie"></i> Vue d'ensemble</a>
+            <a href="{% url 'analyse' %}"><i class="fa-solid fa-stethoscope"></i> Nouvelle Analyse</a>
+            <a href="{% url 'capteurs' %}"><i class="fa-solid fa-shirt"></i> Moniteurs</a>
+            <a href="{% url 'patients' %}"><i class="fa-solid fa-users"></i> Patients</a>
+            <a href="{% url 'alertes' %}"><i class="fa-solid fa-bell"></i> Alertes</a>
+            <a href="{% url 'parametres' %}" class="active"><i class="fa-solid fa-gear"></i> Paramètres</a>
+        </nav>
+        <div class="sidebar-profile">
+            {% if request.user.avatar %}
+                <img src="{{ request.user.avatar.url }}" alt="avatar" class="sp-avatar">
+            {% else %}
+                <div class="sp-avatar-init">{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}</div>
+            {% endif %}
+            <div class="info">
+                <strong>Dr. {{ request.user.last_name }}</strong>
+                <small>{{ request.user.email }}</small>
+            </div>
+            <button class="btn-logout-side" id="logout-trigger" title="Se déconnecter">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ════════════ CONTENU ════════════ -->
+    <main class="main-content">
+
+        <header>
+            <h1><i class="fa-solid fa-gear" style="color:var(--primary)"></i> Paramètres</h1>
+            <p>Gérez vos préférences et configurations personnelles</p>
+        </header>
+
+        <!-- Feedback global JS -->
+        <div class="alert-feedback" id="alert-box" role="status" aria-live="polite"></div>
+
+        <!-- ── 1. PROFIL ── -->
+        <div class="card">
+            <div class="section-title"><i class="fa-solid fa-user"></i> Profil Utilisateur</div>
+
+            <div class="profile-header">
+                <!-- Avatar cliquable -->
+                <div class="avatar-wrapper" id="avatar-wrapper" title="Cliquer pour changer la photo">
+                    {% if request.user.avatar %}
+                        <img src="{{ request.user.avatar.url }}" alt="Photo de profil" class="avatar-img" id="avatar-preview">
+                    {% else %}
+                        <div class="avatar-initials" id="avatar-preview-fallback">
+                            {{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}
+                        </div>
+                    {% endif %}
+                    <div class="avatar-overlay">
+                        <i class="fa-solid fa-camera"></i>
+                        <span>Modifier</span>
+                    </div>
+                </div>
+
+                <!-- Formulaire d'upload caché -->
+                <form id="avatar-form" method="post" action="{% url 'upload_avatar' %}" enctype="multipart/form-data" style="display:none;">
+                    {% csrf_token %}
+                    <input type="file" id="avatar-input" name="avatar" accept="image/jpeg,image/png,image/gif,image/webp">
+                </form>
+
+                <div class="profile-info">
+                    <h3>{{ request.user.get_full_name|default:request.user.email }}</h3>
+                    <span class="badge">
+                        <i class="fa-solid fa-envelope" style="font-size:11px;"></i>
+                        {{ request.user.email }}
+                    </span>
+                    <small>
+                        <i class="fa-solid fa-calendar-days" style="font-size:11px;margin-right:3px;"></i>
+                        Membre depuis le {{ request.user.date_joined|date:"d F Y" }}
+                    </small>
+                </div>
+            </div>
+
+            <!-- Messages Django (après upload avatar, etc.) -->
+            {% if messages %}
+            <div style="margin-bottom:1rem;">
+                {% for message in messages %}
+                <div class="alert-feedback {% if 'success' in message.tags %}success{% elif 'error' in message.tags %}error{% else %}info{% endif %}" style="display:flex;margin-bottom:.5rem;">
+                    <i class="fa-solid {% if 'success' in message.tags %}fa-circle-check{% elif 'error' in message.tags %}fa-circle-xmark{% else %}fa-circle-info{% endif %}"></i>
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Prénom</label>
+                    <input type="text" value="{{ request.user.first_name }}" readonly>
+                    <span class="hint">Modifiable via l'administration</span>
+                </div>
+                <div class="form-group">
+                    <label>Nom</label>
+                    <input type="text" value="{{ request.user.last_name }}" readonly>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Adresse e-mail</label>
+                    <input type="email" value="{{ request.user.email }}" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Téléphone</label>
+                    <input type="text" value="{{ request.user.phone|default:'' }}" placeholder="Non renseigné" readonly>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Spécialité</label>
+                    <select id="input-specialty">
+                        <option value="">-- Sélectionner --</option>
+                        <option value="Cardiologue">Cardiologue</option>
+                        <option value="Neurologue">Neurologue</option>
+                        <option value="Médecin Généraliste">Médecin Généraliste</option>
+                        <option value="Autre">Autre</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Numéro de Licence Médicale</label>
+                    <input type="text" id="input-license" placeholder="Ex : CM-2024-00123">
+                </div>
+            </div>
+            <div class="button-group">
+                <button class="btn-primary" id="save-profile-btn">
+                    <i class="fa-solid fa-floppy-disk"></i> Enregistrer les préférences
+                </button>
+                <button class="btn-secondary" id="cancel-profile-btn">
+                    <i class="fa-solid fa-xmark"></i> Annuler
+                </button>
+            </div>
+        </div>
+
+        <!-- ── 2. SÉCURITÉ ── -->
+        <div class="card">
+            <div class="section-title"><i class="fa-solid fa-lock"></i> Sécurité</div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Changer le mot de passe</h4>
+                    <p>Modifiez votre mot de passe pour sécuriser votre compte</p>
+                </div>
+                <a href="{% url 'forgot_password' %}" class="btn-secondary" style="text-decoration:none;">
+                    <i class="fa-solid fa-key"></i> Modifier
+                </a>
+            </div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Authentification à deux facteurs (2FA)</h4>
+                    <p>
+                        Statut :
+                        {% if request.user.is_2fa_enabled %}
+                            <strong style="color:#059669;"><i class="fa-solid fa-circle-check"></i> Activée</strong>
+                        {% else %}
+                            <strong style="color:var(--danger);"><i class="fa-solid fa-circle-xmark"></i> Désactivée</strong>
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="toggle-switch {% if request.user.is_2fa_enabled %}active{% endif %}"
+                     id="toggle-2fa" role="switch"
+                     aria-checked="{{ request.user.is_2fa_enabled|lower }}"></div>
+            </div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Déconnexion sécurisée</h4>
+                    <p>Fermez votre session et revenez à l'écran de connexion</p>
+                </div>
+                <button class="btn-danger" id="logout-trigger-2">
+                    <i class="fa-solid fa-right-from-bracket"></i> Se déconnecter
+                </button>
+            </div>
+        </div>
+
+        <!-- ── 3. PRÉFÉRENCES ── -->
+        <div class="card">
+            <div class="section-title"><i class="fa-solid fa-sliders"></i> Préférences</div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Langue de l'interface</h4>
+                    <p>Sélectionnez votre langue préférée</p>
+                </div>
+                <select id="select-language" style="width:180px;">
+                    <option value="fr" selected>🇫🇷 Français</option>
+                    <option value="en">🇬🇧 English</option>
+                </select>
+            </div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Notifications par e-mail</h4>
+                    <p>Recevez des alertes sur les événements critiques</p>
+                </div>
+                <div class="toggle-switch active" id="toggle-email-notif" role="switch" aria-checked="true"></div>
+            </div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Alertes patients</h4>
+                    <p>Soyez notifié en cas de changement de statut patient</p>
+                </div>
+                <div class="toggle-switch active" id="toggle-patient-alert" role="switch" aria-checked="true"></div>
+            </div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Sauvegarde automatique</h4>
+                    <p>Les données patients sont sauvegardées automatiquement</p>
+                </div>
+                <div class="toggle-switch active" id="toggle-auto-backup" role="switch" aria-checked="true"></div>
+            </div>
+        </div>
+
+        <!-- ── 4. INTÉGRATION API ── -->
+        <div class="card">
+            <div class="section-title"><i class="fa-solid fa-plug"></i> Intégration API</div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Statut API FastAPI</h4>
+                    <p>Connexion avec le serveur de prédiction ML</p>
+                </div>
+                <div>
+                    <span class="status-dot" id="api-dot"></span>
+                    <span id="api-status-text" style="font-size:13.5px;">Vérification...</span>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top:1rem;">
+                <label>URL du serveur API</label>
+                <input type="text" id="input-api-url" placeholder="http://localhost:8001">
+                <span class="hint">Serveur de prédiction cardiaque / AVC</span>
+            </div>
+            <button class="btn-secondary" id="test-api-btn">
+                <i class="fa-solid fa-wifi"></i> Tester la connexion
+            </button>
+        </div>
+
+        <!-- ── 5. DONNÉES ── -->
+        <div class="card">
+            <div class="section-title"><i class="fa-solid fa-shield"></i> Données & Confidentialité</div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Exporter mes données</h4>
+                    <p>Téléchargez une copie de vos données patients (JSON)</p>
+                </div>
+                <button class="btn-secondary" id="export-data-btn">
+                    <i class="fa-solid fa-download"></i> Exporter
+                </button>
+            </div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Politique de confidentialité</h4>
+                    <p>Consultez notre politique de protection des données (RGPD)</p>
+                </div>
+                <a href="#" style="color:var(--primary);font-size:14px;text-decoration:none;font-weight:500;">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Lire
+                </a>
+            </div>
+        </div>
+
+        <!-- ── 6. ZONE DANGER ── -->
+        <div class="card" style="border-top:3px solid var(--danger);">
+            <div class="section-title" style="color:var(--danger);">
+                <i class="fa-solid fa-triangle-exclamation"></i> Zone Danger
+            </div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Effacer l'historique patients</h4>
+                    <p>Supprime tous les patients enregistrés localement</p>
+                </div>
+                <button class="btn-danger" id="clear-history-btn">
+                    <i class="fa-solid fa-trash"></i> Effacer
+                </button>
+            </div>
+
+            <div class="setting-item">
+                <div class="setting-info">
+                    <h4>Supprimer mon compte</h4>
+                    <p>Action irréversible — toutes vos données seront supprimées</p>
+                </div>
+                <button class="btn-danger" id="delete-account-btn">
+                    <i class="fa-solid fa-user-slash"></i> Supprimer le compte
+                </button>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<script>
+"use strict";
+
+/* ── MODALE DÉCONNEXION ── */
+const logoutModal = document.getElementById('logout-modal');
+document.getElementById('logout-trigger').addEventListener('click', () => logoutModal.classList.add('open'));
+document.getElementById('logout-trigger-2').addEventListener('click', () => logoutModal.classList.add('open'));
+document.getElementById('modal-cancel').addEventListener('click', () => logoutModal.classList.remove('open'));
+logoutModal.addEventListener('click', e => { if(e.target === logoutModal) logoutModal.classList.remove('open'); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') logoutModal.classList.remove('open'); });
+
+/* ── UPLOAD AVATAR ── */
+const avatarWrapper = document.getElementById('avatar-wrapper');
+const avatarInput   = document.getElementById('avatar-input');
+const avatarForm    = document.getElementById('avatar-form');
+
+avatarWrapper.addEventListener('click', () => avatarInput.click());
+
+avatarInput.addEventListener('change', function() {
+    if (!this.files || !this.files[0]) return;
+    const file = this.files[0];
+
+    // Validation côté client
+    const allowed = ['image/jpeg','image/png','image/gif','image/webp'];
+    if (!allowed.includes(file.type)) {
+        showAlert('Format non supporté. Utilisez JPEG, PNG, GIF ou WebP.', 'error');
+        return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        showAlert("L'image ne doit pas dépasser 2 Mo.", 'error');
+        return;
+    }
+
+    // Aperçu immédiat avant upload
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const wrapper = document.getElementById('avatar-wrapper');
+        // Remplacer l'aperçu existant
+        const existing = wrapper.querySelector('.avatar-img, .avatar-initials');
+        if (existing) existing.remove();
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.className = 'avatar-img';
+        img.id = 'avatar-preview';
+        img.alt = 'Aperçu';
+        wrapper.insertBefore(img, wrapper.querySelector('.avatar-overlay'));
+
+        // Mettre à jour aussi la sidebar
+        const spEl = document.querySelector('.sp-avatar, .sp-avatar-init');
+        if (spEl) {
+            const spImg = document.createElement('img');
+            spImg.src = e.target.result;
+            spImg.className = 'sp-avatar';
+            spImg.alt = 'avatar';
+            spEl.replaceWith(spImg);
+        }
+    };
+    reader.readAsDataURL(file);
+
+    // Soumettre le formulaire
+    avatarForm.submit();
+});
+
+/* ── FEEDBACK ── */
+function showAlert(message, type = 'success') {
+    const box = document.getElementById('alert-box');
+    const icons = { success:'fa-circle-check', error:'fa-circle-xmark', info:'fa-circle-info' };
+    box.className = 'alert-feedback ' + type;
+    box.innerHTML = `<i class="fa-solid ${icons[type]||'fa-circle-info'}"></i> ${message}`;
+    box.style.display = 'flex';
+    clearTimeout(box._t);
+    box._t = setTimeout(() => box.style.display = 'none', 4000);
+}
+
+/* ── PRÉFÉRENCES LOCALES ── */
+const prefs = JSON.parse(localStorage.getItem('nianwa_prefs') || '{}');
+
+function loadPrefs() {
+    if (prefs.specialty) document.getElementById('input-specialty').value = prefs.specialty;
+    if (prefs.license)   document.getElementById('input-license').value   = prefs.license;
+    if (prefs.apiUrl)    document.getElementById('input-api-url').value    = prefs.apiUrl;
+    if (prefs.language)  document.getElementById('select-language').value  = prefs.language;
+}
+
+document.getElementById('save-profile-btn').addEventListener('click', () => {
+    prefs.specialty = document.getElementById('input-specialty').value;
+    prefs.license   = document.getElementById('input-license').value;
+    localStorage.setItem('nianwa_prefs', JSON.stringify(prefs));
+    showAlert('Préférences enregistrées.', 'success');
+});
+
+document.getElementById('cancel-profile-btn').addEventListener('click', () => {
+    loadPrefs();
+    showAlert('Modifications annulées.', 'info');
+});
+
+/* ── TOGGLE SWITCHES ── */
+document.querySelectorAll('.toggle-switch').forEach(t => {
+    t.addEventListener('click', () => {
+        t.classList.toggle('active');
+        t.setAttribute('aria-checked', t.classList.contains('active').toString());
+    });
+});
+
+/* ── API STATUS ── */
+async function checkApi(url) {
+    const dot = document.getElementById('api-dot');
+    const txt = document.getElementById('api-status-text');
+    dot.style.background = '#f8961e'; txt.textContent = 'Vérification...';
+    try {
+        const r = await fetch(`${url}/health`, { signal: AbortSignal.timeout(3000) });
+        if (r.ok) { dot.style.background = '#4cc9f0'; txt.textContent = 'En ligne'; }
+        else throw new Error();
+    } catch { dot.style.background = '#f72585'; txt.textContent = 'Hors ligne'; }
+}
+
+document.getElementById('test-api-btn').addEventListener('click', () => {
+    const url = document.getElementById('input-api-url').value.trim();
+    prefs.apiUrl = url;
+    localStorage.setItem('nianwa_prefs', JSON.stringify(prefs));
+    checkApi(url);
+});
+
+/* ── EXPORT ── */
+document.getElementById('export-data-btn').addEventListener('click', () => {
+    const data = {
+        exported_at: new Date().toISOString(),
+        user: { name: "{{ request.user.get_full_name }}", email: "{{ request.user.email }}" },
+        patients: JSON.parse(localStorage.getItem('patients') || '[]')
+    };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:'application/json'}));
+    a.download = `nianwasafe-export-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    showAlert('Données exportées.', 'success');
+});
+
+/* ── DANGER ZONE ── */
+document.getElementById('clear-history-btn').addEventListener('click', () => {
+    if (confirm('⚠️ Effacer tout l\'historique patients ? Cette action est irréversible.')) {
+        localStorage.removeItem('patients');
+        showAlert('Historique effacé.', 'info');
+    }
+});
+
+document.getElementById('delete-account-btn').addEventListener('click', () => {
+    if (confirm('⚠️ Supprimer définitivement votre compte ?\n\nCette action est IRRÉVERSIBLE.')) {
+        if (confirm('Dernière confirmation — êtes-vous certain ?')) {
+            localStorage.clear();
+            showAlert('Suppression en cours...', 'info');
+            setTimeout(() => window.location.href = "{% url 'login' %}", 2000);
+        }
+    }
+});
+
+/* ── INIT ── */
+loadPrefs();
+checkApi(prefs.apiUrl || 'http://localhost:8001');
+</script>
+</body>
+</html>

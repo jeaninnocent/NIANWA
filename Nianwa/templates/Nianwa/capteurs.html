@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moniteurs Connectés — NianwaSafe</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'Nianwa/css/all-fixed.min.css' %}">
+    <style>
+        :root {
+            --primary:#4361ee; --secondary:#3f37c9; --success:#4cc9f0;
+            --danger:#f72585; --warning:#f8961e; --dark:#2b2d42;
+            --light:#f8f9fa; --gray:#8d99ae; --bg-color:#edf2f4;
+            --card-bg:#ffffff; --border-radius:12px;
+        }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;}
+        body{background-color:var(--bg-color);color:var(--dark);display:flex;min-height:100vh;}
+
+        /* ── Sidebar ── */
+        .sidebar{width:260px;background:var(--card-bg);box-shadow:2px 0 10px rgba(0,0,0,0.05);display:flex;flex-direction:column;padding:20px 0;z-index:10;}
+        .sidebar-brand{font-size:22px;font-weight:700;color:var(--primary);text-align:center;margin-bottom:36px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px;}
+        .nav-item{padding:14px 24px;display:flex;align-items:center;gap:14px;color:var(--gray);text-decoration:none;font-weight:500;transition:.3s;}
+        .nav-item:hover,.nav-item.active{background:rgba(67,97,238,.1);color:var(--primary);border-right:4px solid var(--primary);}
+        .sidebar-footer{margin-top:auto;padding:14px 20px 0;border-top:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;}
+        .sidebar-footer img{width:34px;height:34px;border-radius:50%;flex-shrink:0;}
+        .sidebar-footer .sf-init{width:34px;height:34px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0;}
+        .sidebar-footer .sf-info{flex:1;overflow:hidden;}
+        .sidebar-footer .sf-info strong{display:block;font-size:12px;font-weight:600;color:var(--dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .sidebar-footer .sf-info small{font-size:11px;color:var(--gray);}
+        .btn-logout{background:none;border:none;color:var(--gray);cursor:pointer;font-size:15px;padding:4px;border-radius:4px;transition:.2s;}
+        .btn-logout:hover{color:var(--danger);}
+
+        /* ── Main ── */
+        .main-content{flex:1;padding:28px;overflow-y:auto;}
+        .page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+        .page-header h1{font-size:26px;color:var(--dark);}
+
+        /* ── Statut WS ── */
+        .ws-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;background:rgba(247,37,133,.1);color:var(--danger);transition:.4s;}
+        .ws-badge.connected{background:rgba(76,201,240,.12);color:var(--success);}
+        .ws-badge.connecting{background:rgba(248,150,30,.1);color:var(--warning);}
+        .ws-dot{width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.5s infinite;}
+        @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+        /* ── Sensor cards ── */
+        .sensor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:24px;}
+        .sensor-card{background:var(--card-bg);padding:20px;border-radius:var(--border-radius);box-shadow:0 4px 6px rgba(0,0,0,.03);border-left:4px solid var(--primary);transition:.3s;}
+        .sensor-card:nth-child(2){border-left-color:var(--danger);}
+        .sensor-card:nth-child(3){border-left-color:var(--success);}
+        .sensor-card:nth-child(4){border-left-color:#8b5cf6;}
+        .sensor-card:nth-child(5){border-left-color:var(--warning);}
+        .sc-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+        .sc-label{font-size:12px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;}
+        .sc-dot{width:9px;height:9px;border-radius:50%;background:var(--gray);}
+        .sc-dot.live{background:var(--success);animation:pulse 1.5s infinite;}
+        .sc-value{font-size:36px;font-weight:800;color:var(--dark);line-height:1;margin-bottom:4px;}
+        .sc-unit{font-size:13px;color:var(--gray);}
+        .sc-status{margin-top:10px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:6px;background:rgba(76,201,240,.1);color:var(--success);display:inline-block;}
+        .sc-status.warning{background:rgba(248,150,30,.1);color:var(--warning);}
+        .sc-status.danger{background:rgba(247,37,133,.1);color:var(--danger);}
+
+        /* ── Graphiques ── */
+        .charts-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px;margin-bottom:24px;}
+        .card{background:var(--card-bg);padding:22px;border-radius:var(--border-radius);box-shadow:0 4px 6px rgba(0,0,0,.03);}
+        .card h2{font-size:16px;font-weight:600;color:var(--dark);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+        .chart-wrap{position:relative;height:220px;}
+
+        /* ── ECG ── */
+        .ecg-wrap{position:relative;height:140px;background:#0d1117;border-radius:8px;overflow:hidden;}
+        #ecg-canvas{width:100%;height:100%;}
+
+        /* ── Historique table ── */
+        .table-wrap{overflow-x:auto;}
+        table{width:100%;border-collapse:collapse;}
+        thead{background:var(--light);}
+        th{padding:12px;text-align:left;font-size:13px;font-weight:600;color:var(--gray);border-bottom:2px solid #e5e7eb;}
+        td{padding:10px 12px;font-size:13px;border-bottom:1px solid #e5e7eb;}
+        tbody tr:hover{background:var(--light);}
+        .badge-ok{color:var(--success);font-weight:600;}
+        .badge-warn{color:var(--warning);font-weight:600;}
+        .badge-crit{color:var(--danger);font-weight:600;}
+
+        /* ── Modale déconnexion ── */
+        .modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;}
+        .modal-ov.open{display:flex;}
+        .modal-box{background:#fff;border-radius:14px;padding:32px;width:90%;max-width:380px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.15);animation:popIn .25s ease;}
+        @keyframes popIn{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:scale(1);}}
+        .modal-icon{width:56px;height:56px;border-radius:50%;background:rgba(247,37,133,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;}
+        .modal-icon i{font-size:24px;color:var(--danger);}
+        .modal-box h3{font-size:18px;margin-bottom:8px;}
+        .modal-box p{font-size:14px;color:var(--gray);margin-bottom:22px;line-height:1.6;}
+        .modal-actions{display:flex;gap:12px;}
+        .btn-cancel{flex:1;padding:11px;background:var(--light);border:1.5px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;}
+        .btn-confirm{flex:1;padding:11px;background:var(--danger);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;}
+
+        /* ── Responsive ── */
+        @media(max-width:768px){
+            body{flex-direction:column;}
+            .sidebar{width:100%;flex-direction:row;padding:12px 0;align-items:center;}
+            .sidebar-brand{margin-bottom:0;font-size:17px;min-width:110px;padding:0 10px;}
+            .sidebar nav{display:flex;flex:1;overflow-x:auto;padding:0 8px;}
+            .nav-item{padding:10px 14px;font-size:12px;flex-shrink:0;}
+            .sidebar-footer{display:none;}
+            .main-content{padding:14px;}
+            .charts-row{grid-template-columns:1fr;}
+        }
+    </style>
+</head>
+<body>
+
+<!-- Modale déconnexion -->
+<div class="modal-ov" id="logout-modal">
+    <div class="modal-box">
+        <div class="modal-icon"><i class="fa-solid fa-right-from-bracket"></i></div>
+        <h3>Déconnexion</h3>
+        <p>Êtes-vous sûr de vouloir vous déconnecter ?</p>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="document.getElementById('logout-modal').classList.remove('open')">Annuler</button>
+            <form method="post" action="{% url 'logout' %}" style="flex:1;">
+                {% csrf_token %}
+                <button type="submit" class="btn-confirm" style="width:100%;">Se déconnecter</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<aside class="sidebar">
+    <div class="sidebar-brand"><i class="fa-solid fa-heart-pulse"></i>NianwaSafe</div>
+    <nav>
+        <a href="{% url 'dashboard' %}" class="nav-item"><i class="fa-solid fa-chart-pie"></i> Vue d'ensemble</a>
+        <a href="{% url 'analyse' %}" class="nav-item"><i class="fa-solid fa-stethoscope"></i> Nouvelle Analyse</a>
+        <a href="{% url 'capteurs' %}" class="nav-item active"><i class="fa-solid fa-shirt"></i> Moniteurs</a>
+        <a href="{% url 'patients' %}" class="nav-item"><i class="fa-solid fa-users"></i> Patients</a>
+        <a href="{% url 'alertes' %}" class="nav-item"><i class="fa-solid fa-bell"></i> Alertes</a>
+        <a href="{% url 'parametres' %}" class="nav-item"><i class="fa-solid fa-gear"></i> Paramètres</a>
+    </nav>
+    <div class="sidebar-footer">
+        {% if request.user.avatar %}
+            <img src="{{ request.user.avatar.url }}" alt="avatar">
+        {% else %}
+            <div class="sf-init">{{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}</div>
+        {% endif %}
+        <div class="sf-info">
+            <strong>Dr. {{ request.user.last_name }}</strong>
+            <small>{{ request.user.email }}</small>
+        </div>
+        <button class="btn-logout" onclick="document.getElementById('logout-modal').classList.add('open')" title="Déconnexion">
+            <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+    </div>
+</aside>
+
+<main class="main-content">
+
+    <div class="page-header">
+        <h1><i class="fa-solid fa-shirt" style="color:var(--primary)"></i> Moniteurs Connectés</h1>
+        <div id="ws-badge" class="ws-badge connecting">
+            <span class="ws-dot"></span>
+            <span id="ws-label">Connexion...</span>
+        </div>
+    </div>
+
+    <!-- Cartes capteurs -->
+    <div class="sensor-grid">
+        <div class="sensor-card">
+            <div class="sc-header">
+                <span class="sc-label"><i class="fa-solid fa-heart-pulse"></i> Fréquence Cardiaque</span>
+                <div class="sc-dot" id="dot-bpm"></div>
+            </div>
+            <div class="sc-value" id="val-bpm">--</div>
+            <div class="sc-unit">bpm</div>
+            <span class="sc-status" id="status-bpm">En attente</span>
+        </div>
+        <div class="sensor-card">
+            <div class="sc-header">
+                <span class="sc-label"><i class="fa-solid fa-lungs"></i> SpO2</span>
+                <div class="sc-dot" id="dot-spo2"></div>
+            </div>
+            <div class="sc-value" id="val-spo2">--</div>
+            <div class="sc-unit">%</div>
+            <span class="sc-status" id="status-spo2">En attente</span>
+        </div>
+        <div class="sensor-card">
+            <div class="sc-header">
+                <span class="sc-label"><i class="fa-solid fa-thermometer-half"></i> Température</span>
+                <div class="sc-dot" id="dot-temp"></div>
+            </div>
+            <div class="sc-value" id="val-temp">--</div>
+            <div class="sc-unit">°C</div>
+            <span class="sc-status" id="status-temp">En attente</span>
+        </div>
+        <div class="sensor-card">
+            <div class="sc-header">
+                <span class="sc-label"><i class="fa-solid fa-droplet"></i> Humidité</span>
+                <div class="sc-dot" id="dot-hum"></div>
+            </div>
+            <div class="sc-value" id="val-hum">--</div>
+            <div class="sc-unit">%</div>
+            <span class="sc-status" id="status-hum">En attente</span>
+        </div>
+    </div>
+
+    <!-- ECG temps réel -->
+    <div class="card" style="margin-bottom:20px;">
+        <h2><i class="fa-solid fa-wave-square" style="color:var(--danger)"></i> Signal ECG (temps réel)</h2>
+        <div class="ecg-wrap">
+            <canvas id="ecg-canvas"></canvas>
+        </div>
+    </div>
+
+    <!-- Graphiques BPM + SpO2 -->
+    <div class="charts-row">
+        <div class="card">
+            <h2><i class="fa-solid fa-heart-pulse" style="color:var(--danger)"></i> Fréquence Cardiaque</h2>
+            <div class="chart-wrap"><canvas id="chart-bpm"></canvas></div>
+        </div>
+        <div class="card">
+            <h2><i class="fa-solid fa-lungs" style="color:var(--success)"></i> SpO2</h2>
+            <div class="chart-wrap"><canvas id="chart-spo2"></canvas></div>
+        </div>
+    </div>
+
+    <!-- Historique -->
+    <div class="card">
+        <h2><i class="fa-solid fa-clock" style="color:var(--primary)"></i> Historique temps réel</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Heure</th>
+                        <th>BPM</th>
+                        <th>SpO2 (%)</th>
+                        <th>Temp (°C)</th>
+                        <th>Humidité (%)</th>
+                        <th>Statut</th>
+                    </tr>
+                </thead>
+                <tbody id="hist-tbody">
+                    <tr><td colspan="6" style="text-align:center;color:var(--gray);padding:20px;">
+                        <i class="fa-solid fa-satellite-dish"></i> En attente de données ESP32...
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<script>
+"use strict";
+
+/* ════════════════════════════════════════════════
+   WEBSOCKET — connexion au serveur Django Channels
+════════════════════════════════════════════════ */
+const WS_URL = `ws://${window.location.host}/ws/capteurs/`;
+let ws = null;
+let reconnectTimer = null;
+
+const badge    = document.getElementById('ws-badge');
+const wsLabel  = document.getElementById('ws-label');
+
+function setWsStatus(state) {
+    badge.className = 'ws-badge ' + state;
+    const labels = { connected:'Connecté', connecting:'Connexion...', disconnected:'Déconnecté' };
+    wsLabel.textContent = labels[state] || state;
+}
+
+function connectWS() {
+    setWsStatus('connecting');
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+        setWsStatus('connected');
+        clearTimeout(reconnectTimer);
+        console.log('[WS] Connecté à', WS_URL);
+    };
+
+    ws.onmessage = (event) => {
+        try {
+            const data = JSON.parse(event.data);
+            if (data.type === 'vitals') handleVitals(data);
+            else if (data.type === 'ecg')    handleECG(data.value);
+        } catch(e) { console.warn('[WS] JSON invalide', e); }
+    };
+
+    ws.onclose = () => {
+        setWsStatus('disconnected');
+        console.warn('[WS] Déconnecté — reconnexion dans 5s');
+        reconnectTimer = setTimeout(connectWS, 5000);
+    };
+
+    ws.onerror = (e) => {
+        console.error('[WS] Erreur', e);
+        ws.close();
+    };
+}
+
+connectWS();
+
+/* ════════════════════════════════════════════════
+   GESTION DES VITAUX (BPM, SpO2, Temp, Hum)
+════════════════════════════════════════════════ */
+const MAX_POINTS = 30;   // points conservés sur les graphiques
+
+// Helpers
+function now() {
+    return new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+
+function statusBPM(v) {
+    if (v === 0)    return ['En attente', ''];
+    if (v < 50)     return ['Bradycardie', 'danger'];
+    if (v <= 100)   return ['Normal', ''];
+    if (v <= 120)   return ['Élevé', 'warning'];
+    return ['Tachycardie', 'danger'];
+}
+function statusSPO2(v) {
+    if (v === 0) return ['En attente', ''];
+    if (v >= 95) return ['Excellent', ''];
+    if (v >= 90) return ['Faible', 'warning'];
+    return ['Critique', 'danger'];
+}
+function statusTemp(v) {
+    if (v === 0) return ['En attente', ''];
+    if (v < 35)  return ['Hypothermie', 'danger'];
+    if (v <= 37.5) return ['Normal', ''];
+    if (v <= 38.5) return ['Fièvre légère', 'warning'];
+    return ['Fièvre', 'danger'];
+}
+
+function updateCard(id, value, unit, statusFn) {
+    const el = document.getElementById('val-' + id);
+    const st = document.getElementById('status-' + id);
+    const dt = document.getElementById('dot-' + id);
+    el.textContent = value === 0 ? '--' : (Number.isInteger(value) ? value : value.toFixed(1));
+    const [label, cls] = statusFn(value);
+    st.textContent = label;
+    st.className = 'sc-status' + (cls ? ' ' + cls : '');
+    dt.className = 'sc-dot' + (value > 0 ? ' live' : '');
+}
+
+// Historique en mémoire (50 lignes max)
+const history = [];
+
+function handleVitals(data) {
+    const {bpm=0, spo2=0, temp=0, hum=0} = data;
+
+    updateCard('bpm',  bpm,  'bpm', statusBPM);
+    updateCard('spo2', spo2, '%',   statusSPO2);
+    updateCard('temp', temp, '°C',  statusTemp);
+    updateCard('hum',  hum,  '%',   () => ['Normal', '']);
+
+    // Graphiques
+    pushChart(chartBPM,  bpm);
+    pushChart(chartSPO2, spo2);
+
+    // Historique table
+    const [statusLabel, statusCls] = statusBPM(bpm);
+    history.unshift({ time: now(), bpm, spo2, temp: temp.toFixed(1), hum: hum.toFixed(0), statusLabel, statusCls });
+    if (history.length > 50) history.pop();
+    renderHistory();
+}
+
+function renderHistory() {
+    const tbody = document.getElementById('hist-tbody');
+    if (history.length === 0) return;
+    tbody.innerHTML = history.slice(0, 15).map(r => `
+        <tr>
+            <td style="color:var(--gray);font-size:12px;">${r.time}</td>
+            <td>${r.bpm || '--'}</td>
+            <td>${r.spo2 || '--'}</td>
+            <td>${r.temp}</td>
+            <td>${r.hum}</td>
+            <td><span class="${r.statusCls === 'danger' ? 'badge-crit' : r.statusCls === 'warning' ? 'badge-warn' : 'badge-ok'}">
+                ${r.statusLabel}
+            </span></td>
+        </tr>
+    `).join('');
+}
+
+/* ════════════════════════════════════════════════
+   GRAPHIQUES CHART.JS — BPM & SpO2
+════════════════════════════════════════════════ */
+function makeLineChart(canvasId, label, color, yMin, yMax) {
+    const labels = Array(MAX_POINTS).fill('');
+    const ctx = document.getElementById(canvasId).getContext('2d');
+    return new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label,
+                data: Array(MAX_POINTS).fill(null),
+                borderColor: color,
+                backgroundColor: color + '18',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 0 },
+            scales: {
+                x: { display: false },
+                y: { beginAtZero: false, min: yMin, max: yMax,
+                     grid: { color: '#e5e7eb' } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+}
+
+const chartBPM  = makeLineChart('chart-bpm',  'BPM',  '#f72585', 40, 140);
+const chartSPO2 = makeLineChart('chart-spo2', 'SpO2', '#4cc9f0', 85, 100);
+
+function pushChart(chart, value) {
+    chart.data.datasets[0].data.push(value === 0 ? null : value);
+    chart.data.labels.push('');
+    if (chart.data.datasets[0].data.length > MAX_POINTS) {
+        chart.data.datasets[0].data.shift();
+        chart.data.labels.shift();
+    }
+    chart.update('none');
+}
+
+/* ════════════════════════════════════════════════
+   ECG CANVAS — tracé temps réel sur fond noir
+════════════════════════════════════════════════ */
+const ecgCanvas = document.getElementById('ecg-canvas');
+const ecgCtx    = ecgCanvas.getContext('2d');
+const ECG_BUF   = 400;   // nombre de points gardés
+const ecgData   = new Array(ECG_BUF).fill(0);
+let   ecgPtr    = 0;
+
+function resizeECG() {
+    ecgCanvas.width  = ecgCanvas.offsetWidth;
+    ecgCanvas.height = ecgCanvas.offsetHeight;
+}
+resizeECG();
+window.addEventListener('resize', resizeECG);
+
+function handleECG(value) {
+    ecgData[ecgPtr % ECG_BUF] = value;
+    ecgPtr++;
+    drawECG();
+}
+
+function drawECG() {
+    const W = ecgCanvas.width, H = ecgCanvas.height;
+    ecgCtx.fillStyle = '#0d1117';
+    ecgCtx.fillRect(0, 0, W, H);
+
+    // Grille
+    ecgCtx.strokeStyle = '#1a2332';
+    ecgCtx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) {
+        ecgCtx.beginPath(); ecgCtx.moveTo(x, 0); ecgCtx.lineTo(x, H); ecgCtx.stroke();
+    }
+    for (let y = 0; y < H; y += 20) {
+        ecgCtx.beginPath(); ecgCtx.moveTo(0, y); ecgCtx.lineTo(W, y); ecgCtx.stroke();
+    }
+
+    // Tracé ECG
+    const rawMin = 0, rawMax = 4095;   // ADC 12-bit ESP32
+    ecgCtx.strokeStyle = '#00ff88';
+    ecgCtx.lineWidth = 1.5;
+    ecgCtx.beginPath();
+
+    const total = ECG_BUF;
+    for (let i = 0; i < total; i++) {
+        const idx = (ecgPtr + i) % total;
+        const x = (i / (total - 1)) * W;
+        const normalized = (ecgData[idx] - rawMin) / (rawMax - rawMin);
+        const y = H - normalized * H * 0.8 - H * 0.1;
+        i === 0 ? ecgCtx.moveTo(x, y) : ecgCtx.lineTo(x, y);
+    }
+    ecgCtx.stroke();
+}
+
+// Dessiner un ECG vide au départ
+drawECG();
+
+/* ════════════════════════════════════════════════
+   MODALE DÉCONNEXION — Escape key
+════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('logout-modal').classList.remove('open');
+});
+document.getElementById('logout-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('logout-modal'))
+        document.getElementById('logout-modal').classList.remove('open');
+});
+</script>
+</body>
+</html>

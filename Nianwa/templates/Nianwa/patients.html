@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Patients - Dashboard NianwaSafe</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'Nianwa/css/all-fixed.min.css' %}">
+    
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --dark: #2b2d42;
+            --light: #f8f9fa;
+            --gray: #8d99ae;
+            --bg-color: #edf2f4;
+            --card-bg: #ffffff;
+            --border-radius: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--dark); }
+
+        /* Dashboard Layout */
+        .dashboard-layout { min-height: 100vh; display: flex; }
+        .sidebar { width: 250px; background: var(--card-bg); color: var(--dark); display: flex; flex-direction: column; padding: 1.5rem; box-shadow: 2px 0 10px rgba(0,0,0,0.05); }
+        .sidebar .brand { font-size: 1.25rem; font-weight: bold; margin-bottom: 2rem; display: flex; gap: 0.5rem; align-items: center; color: var(--primary); }
+        .sidebar nav a { display: block; color: var(--gray); text-decoration: none; padding: 0.75rem; border-radius: 6px; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; transition: 0.3s; }
+        .sidebar nav a.active, .sidebar nav a:hover { background: rgba(67, 97, 238, 0.1); color: var(--primary); border-right: 4px solid var(--primary); padding-left: calc(0.75rem - 4px); }
+        .user-profile { margin-top: auto; display: flex; align-items: center; gap: 10px; border-top: 1px solid #e2e8f0; padding-top: 1rem; }
+        .user-profile .avatar { background: var(--primary); padding: 10px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; }
+        .user-profile a { color: var(--gray); font-size: 0.8rem; text-decoration: none; }
+
+        /* Main Content */
+        .main-content { flex: 1; padding: 2rem; overflow-y: auto; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .header-actions { display: flex; gap: 1rem; align-items: center; }
+        .search-box { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; background: var(--card-bg); border: 1px solid #e5e7eb; border-radius: 6px; }
+        .search-box input { border: none; outline: none; flex: 1; background: transparent; min-width: 150px; }
+        .search-box input::placeholder { color: var(--gray); }
+
+        /* Buttons */
+        .btn-primary { padding: 0.75rem 1.5rem; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-primary:hover { background: var(--secondary); }
+        .btn-secondary { padding: 0.5rem 1rem; background: var(--light); color: var(--dark); border: 1px solid #e5e7eb; border-radius: 6px; cursor: pointer; transition: 0.3s; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .btn-small { padding: 0.4rem 0.8rem; font-size: 0.85rem; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-edit { background: var(--primary); color: white; }
+        .btn-delete { background: var(--danger); color: white; }
+
+        /* Cards & Grid */
+        .card { background: var(--card-bg); padding: 1.5rem; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .table-card { overflow-x: auto; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; }
+        thead { background: var(--light); }
+        th { text-align: left; padding: 1rem; font-weight: 600; color: var(--gray); border-bottom: 2px solid #e5e7eb; }
+        td { padding: 1rem; border-bottom: 1px solid #e5e7eb; }
+        tbody tr:hover { background: var(--light); }
+        .status-badge { display: inline-block; padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500; }
+        .status-badge.low { background: rgba(76, 201, 240, 0.1); color: var(--success); }
+        .status-badge.medium { background: rgba(248, 150, 30, 0.1); color: var(--warning); }
+        .status-badge.high { background: rgba(247, 37, 133, 0.1); color: var(--danger); }
+        .actions { display: flex; gap: 0.5rem; }
+
+        /* Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 1000; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--card-bg); padding: 2rem; border-radius: 12px; width: 90%; max-width: 500px; box-shadow: 0 20px 25px rgba(0,0,0,0.15); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .modal-header h3 { margin: 0; color: var(--dark); }
+        .close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--gray); }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: var(--dark); }
+        input, select { width: 100%; padding: 0.75rem; border: 1px solid #e5e7eb; border-radius: 6px; outline: none; font-family: inherit; }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1); }
+
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--card-bg); padding: 1.5rem; border-radius: 12px; border-left: 4px solid var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .stat-card h4 { font-size: 0.85rem; color: var(--gray); margin-bottom: 0.5rem; }
+        .stat-card .value { font-size: 1.75rem; font-weight: bold; color: var(--primary); }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .main-content { padding: 1.5rem; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            header h1 { font-size: 22px; }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-layout { flex-direction: column; }
+            .sidebar { width: 100%; flex-direction: row; padding: 1rem 0.5rem; align-items: center; overflow-x: auto; }
+            .sidebar .brand { font-size: 1rem; margin-bottom: 0; margin-right: auto; white-space: nowrap; }
+            .sidebar nav { display: flex; gap: 0; flex: 1; overflow-x: auto; padding: 0 0.5rem; }
+            .sidebar nav a { margin: 0; padding: 0.5rem 0.75rem; font-size: 0.85rem; flex-shrink: 0; }
+            .user-profile { display: none; }
+            .main-content { padding: 1rem; }
+            header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            header h1 { font-size: 18px; width: 100%; }
+            .header-actions { width: 100%; flex-direction: column; gap: 0.75rem; }
+            .search-box { width: 100%; }
+            .btn-primary { width: 100%; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+            .stat-card { padding: 1rem; }
+            table { font-size: 0.85rem; }
+            th, td { padding: 0.75rem 0.5rem; }
+            .actions { flex-wrap: wrap; }
+        }
+
+        @media (max-width: 480px) {
+            body { font-size: 13px; }
+            .sidebar { padding: 0.75rem 0.5rem; }
+            .sidebar .brand { font-size: 0.9rem; }
+            .sidebar nav a { padding: 0.4rem 0.6rem; font-size: 0.75rem; }
+            .main-content { padding: 0.75rem; }
+            header h1 { font-size: 16px; }
+            .stats-grid { grid-template-columns: 1fr; gap: 0.5rem; }
+            .stat-card { padding: 0.75rem; }
+            .card { padding: 0.75rem; }
+            table { font-size: 0.75rem; }
+            th, td { padding: 0.5rem 0.25rem; }
+            .btn-small { padding: 0.3rem 0.6rem; font-size: 0.75rem; }
+            .modal-content { width: 95%; padding: 1.5rem; }
+            input, select { padding: 0.6rem; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="brand"><i class="fa-solid fa-heart-pulse"></i> NianwaSafe</div>
+            <nav>
+                <a href="{% url 'dashboard' %}"><i class="fa-solid fa-chart-pie"></i> Vue d'ensemble</a>
+                <a href="{% url 'analyse' %}"><i class="fa-solid fa-stethoscope"></i> Nouvelle Analyse</a>
+                <a href="{% url 'capteurs' %}"><i class="fa-solid fa-shirt"></i> Moniteurs</a>
+                <a href="{% url 'patients' %}" class="active"><i class="fa-solid fa-users"></i> Patients</a>
+                <a href="{% url 'alertes' %}"><i class="fa-solid fa-bell"></i> Alertes</a>
+                <a href="{% url 'parametres' %}"><i class="fa-solid fa-gear"></i> Paramètres</a>
+            </nav>
+            <div class="user-profile">
+                <div class="avatar"><i class="fa-solid fa-user-doctor"></i></div>
+                <div class="info">
+                    <span id="user-name-display">Dr. {{ request.user.last_name }}</span>
+                    <button onclick="document.getElementById('logout-modal-pat').classList.add('open')"
+                            style="background:none;border:none;color:var(--gray);font-size:0.8rem;cursor:pointer;padding:0;text-decoration:underline;">
+                        Déconnexion
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header>
+                <h1>Gestion des Patients</h1>
+                <div class="header-actions">
+                    <div class="search-box">
+                        <i class="fa-solid fa-search"></i>
+                        <input type="text" id="search-input" placeholder="Rechercher un patient...">
+                    </div>
+                    <button class="btn-primary" id="add-patient-btn"><i class="fa-solid fa-plus"></i> Nouveau Patient</button>
+                </div>
+            </header>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h4>Nombre de Patients</h4>
+                    <span class="value" id="total-patients">0</span>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--danger);">
+                    <h4>Risque Élevé</h4>
+                    <span class="value" style="color: var(--danger);" id="high-risk">0</span>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--warning);">
+                    <h4>Risque Modéré</h4>
+                    <span class="value" style="color: var(--warning);" id="medium-risk">0</span>
+                </div>
+                <div class="stat-card" style="border-left-color: var(--success);">
+                    <h4>Risque Faible</h4>
+                    <span class="value" style="color: var(--success);" id="low-risk">0</span>
+                </div>
+            </div>
+
+            <div class="card table-card">
+                <h3 style="margin-bottom: 1.5rem;">Liste des Patients</h3>
+                <table id="patients-table">
+                    <thead>
+                        <tr>
+                            <th>ID Patient</th>
+                    <th>Nom</th>
+                            <th>Âge</th>
+                            <th>Genre</th>
+                            <th>Date d'Ajout</th>
+                            <th>Risque AVC</th>
+                            <th>Risque Cardiaque</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patients-tbody">
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Aucun patient enregistré</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    </div>
+
+    <!-- Modale déconnexion patients -->
+    <div id="logout-modal-pat" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:1000;align-items:center;justify-content:center;"
+         onclick="if(event.target===this)this.classList.remove('open')">
+        <div style="background:#fff;border-radius:14px;padding:32px;width:90%;max-width:380px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.15);">
+            <div style="width:56px;height:56px;border-radius:50%;background:rgba(247,37,133,0.1);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                <i class="fa-solid fa-right-from-bracket" style="font-size:24px;color:#f72585;"></i>
+            </div>
+            <h3 style="margin-bottom:8px;font-size:18px;">Déconnexion</h3>
+            <p style="color:#8d99ae;font-size:14px;margin-bottom:22px;line-height:1.6;">
+                Êtes-vous sûr de vouloir vous déconnecter de NianwaSafe ?
+            </p>
+            <div style="display:flex;gap:12px;">
+                <button onclick="document.getElementById('logout-modal-pat').classList.remove('open')"
+                        style="flex:1;padding:11px;background:#f8f9fa;border:1.5px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;">
+                    Annuler
+                </button>
+                <form method="post" action="{% url 'logout' %}" style="flex:1;">
+                    {% csrf_token %}
+                    <button type="submit" style="width:100%;padding:11px;background:#f72585;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;">
+                        Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="patient-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Nouveau Patient</h3>
+                <button class="close-btn" id="close-modal">&times;</button>
+            </div>
+            <form id="patient-form">
+                <div class="form-group">
+                    <label>ID Patient</label>
+                    <input type="text" id="pat-id" readonly style="background-color: #f3f4f6; cursor: not-allowed;">
+                </div>
+                <div class="form-group">
+                    <label>Nom Complet</label>
+                    <input type="text" id="pat-fullname" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Âge</label>
+                        <input type="number" id="pat-age" min="0" max="120" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Genre</label>
+                        <select id="pat-gender" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option value="Male">Homme</option>
+                            <option value="Female">Femme</option>
+                            <option value="Other">Autre</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Poids (kg)</label>
+                        <input type="number" step="0.1" id="pat-weight" min="20" max="300" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Taille (m)</label>
+                        <input type="number" step="0.01" id="pat-height" min="1" max="2.5" required>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Hypertension</label>
+                        <select id="pat-hypertension" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option value="0">Non</option>
+                            <option value="1">Oui</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Maladie Cardiaque</label>
+                        <select id="pat-heart-disease" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option value="0">Non</option>
+                            <option value="1">Oui</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Glucose Moyen (mg/dL)</label>
+                    <input type="number" step="0.1" id="pat-glucose" min="50" max="500" required>
+                </div>
+                <div class="form-group">
+                    <label>Statut Tabagique</label>
+                    <select id="pat-smoking" required>
+                        <option value="">-- Sélectionner --</option>
+                        <option value="Never">Jamais fumé</option>
+                        <option value="formerly">Ancien fumeur</option>
+                        <option value="smokes">Fumeur actuel</option>
+                        <option value="Unknown">Inconnu</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button type="submit" class="btn-primary" style="flex: 1;">Enregistrer</button>
+                    <button type="button" class="btn-secondary" id="cancel-btn" style="flex: 1;">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Données patients (stockage localStorage)
+        const loadPatients = () => JSON.parse(localStorage.getItem('patients')) || [];
+        const savePatients = (patients) => localStorage.setItem('patients', JSON.stringify(patients));
+
+        let patients = loadPatients();
+        let editingIndex = -1;
+
+        // --- FONCTION DE GÉNÉRATION D'ID UNIQUE ---
+        function generatePatientID() {
+            const year = new Date().getFullYear();
+            const patients = loadPatients();
+            
+            // Compter les patients créés cette année
+            const patientsThisYear = patients.filter(p => {
+                if (p.id && p.id.startsWith('NS-' + year)) {
+                    return true;
+                }
+                return false;
+            });
+            
+            // Extraire le plus grand numéro existant
+            let maxCounter = 0;
+            patientsThisYear.forEach(p => {
+                const counterStr = p.id.split('-')[2];
+                const counter = parseInt(counterStr) || 0;
+                if (counter > maxCounter) maxCounter = counter;
+            });
+            
+            // Incrémenter le compteur
+            const newCounter = maxCounter + 1;
+            const counterStr = String(newCounter).padStart(10, '0');
+            
+            return `NS-${year}-${counterStr}`;
+        }
+
+        // --- MODAL MANAGEMENT ---
+        const modal = document.getElementById('patient-modal');
+        const addPatientBtn = document.getElementById('add-patient-btn');
+        const closeModal = document.getElementById('close-modal');
+        const cancelBtn = document.getElementById('cancel-btn');
+
+        addPatientBtn.addEventListener('click', () => {
+            editingIndex = -1;
+            document.getElementById('modal-title').innerText = 'Nouveau Patient';
+            document.getElementById('patient-form').reset();
+            // Générer et afficher le nouvel ID
+            document.getElementById('pat-id').value = generatePatientID();
+            modal.classList.add('active');
+        });
+
+        closeModal.addEventListener('click', () => modal.classList.remove('active'));
+        cancelBtn.addEventListener('click', () => modal.classList.remove('active'));
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('active');
+        });
+
+        // --- FORM SUBMISSION ---
+        document.getElementById('patient-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const weight = parseFloat(document.getElementById('pat-weight').value);
+            const height = parseFloat(document.getElementById('pat-height').value);
+            const bmi = weight / (height * height);
+
+            const patient = {
+                id: document.getElementById('pat-id').value,
+                fullname: document.getElementById('pat-fullname').value,
+                age: parseInt(document.getElementById('pat-age').value),
+                gender: document.getElementById('pat-gender').value,
+                weight: weight,
+                height: height,
+                bmi: parseFloat(bmi.toFixed(1)),
+                hypertension: parseInt(document.getElementById('pat-hypertension').value),
+                heart_disease: parseInt(document.getElementById('pat-heart-disease').value),
+                avg_glucose_level: parseFloat(document.getElementById('pat-glucose').value),
+                smoking_status: document.getElementById('pat-smoking').value,
+                stroke_risk: 0,
+                cardio_risk: 0,
+                date_added: editingIndex === -1 ? new Date().toLocaleDateString('fr-FR') : patients[editingIndex].date_added
+            };
+
+            if (editingIndex === -1) {
+                patients.push(patient);
+            } else {
+                patients[editingIndex] = patient;
+            }
+
+            savePatients(patients);
+            modal.classList.remove('active');
+            renderTable();
+            updateStats();
+        });
+
+        // --- RENDER TABLE ---
+        function renderTable() {
+            const tbody = document.getElementById('patients-tbody');
+            
+            if (patients.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: var(--gray); padding: 2rem;">Aucun patient enregistré</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = patients.map((patient, index) => `
+                <tr>
+                    <td><strong>${patient.id}</strong></td>
+                    <td><strong>${patient.fullname}</strong></td>
+                    <td>${patient.age} ans</td>
+                    <td>${patient.gender === 'Male' ? 'Homme' : patient.gender === 'Female' ? 'Femme' : 'Autre'}</td>
+                    <td>${patient.date_added}</td>
+                    <td>
+                        <span class="status-badge ${patient.stroke_risk < 0.3 ? 'low' : patient.stroke_risk < 0.6 ? 'medium' : 'high'}">
+                            ${(patient.stroke_risk * 100).toFixed(0)}%
+                        </span>
+                    </td>
+                    <td>
+                        <span class="status-badge ${patient.cardio_risk < 0.3 ? 'low' : patient.cardio_risk < 0.6 ? 'medium' : 'high'}">
+                            ${(patient.cardio_risk * 100).toFixed(0)}%
+                        </span>
+                    </td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn-small btn-edit" onclick="editPatient(${index})"><i class="fa-solid fa-edit"></i></button>
+                            <button class="btn-small btn-delete" onclick="deletePatient(${index})"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // --- EDIT PATIENT ---
+        function editPatient(index) {
+            editingIndex = index;
+            const patient = patients[index];
+
+            document.getElementById('modal-title').innerText = 'Modifier Patient';
+            document.getElementById('pat-id').value = patient.id;
+            document.getElementById('pat-fullname').value = patient.fullname;
+            document.getElementById('pat-age').value = patient.age;
+            document.getElementById('pat-gender').value = patient.gender;
+            document.getElementById('pat-weight').value = patient.weight;
+            document.getElementById('pat-height').value = patient.height;
+            document.getElementById('pat-hypertension').value = patient.hypertension;
+            document.getElementById('pat-heart-disease').value = patient.heart_disease;
+            document.getElementById('pat-glucose').value = patient.avg_glucose_level;
+            document.getElementById('pat-smoking').value = patient.smoking_status;
+
+            modal.classList.add('active');
+        }
+
+        // --- DELETE PATIENT ---
+        function deletePatient(index) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer ce patient ?')) {
+                patients.splice(index, 1);
+                savePatients(patients);
+                renderTable();
+                updateStats();
+            }
+        }
+
+        // --- UPDATE STATS ---
+        function updateStats() {
+            const total = patients.length;
+            const highRisk = patients.filter(p => p.stroke_risk >= 0.6).length;
+            const mediumRisk = patients.filter(p => p.stroke_risk >= 0.3 && p.stroke_risk < 0.6).length;
+            const lowRisk = patients.filter(p => p.stroke_risk < 0.3).length;
+
+            document.getElementById('total-patients').innerText = total;
+            document.getElementById('high-risk').innerText = highRisk;
+            document.getElementById('medium-risk').innerText = mediumRisk;
+            document.getElementById('low-risk').innerText = lowRisk;
+        }
+
+        // --- SEARCH ---
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            const search = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#patients-tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(search) ? '' : 'none';
+            });
+        });
+
+        // --- LOGOUT ---
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') document.getElementById('logout-modal-pat')?.classList.remove('open');
+        });
+        const patModal = document.getElementById('logout-modal-pat');
+        if (patModal) {
+            const obs = new MutationObserver(() => {
+                patModal.style.display = patModal.classList.contains('open') ? 'flex' : 'none';
+            });
+            obs.observe(patModal, { attributes: true, attributeFilter: ['class'] });
+        }
+
+        // Initialisation
+        renderTable();
+        updateStats();
+    </script>
+</body>
+</html>

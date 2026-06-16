@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vérification 2FA — NianwaSafe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary:       #4361ee;
+            --primary-dark:  #3f37c9;
+            --primary-light: rgba(67, 97, 238, 0.08);
+            --danger:        #f72585;
+            --danger-light:  rgba(247, 37, 133, 0.08);
+            --success:       #06d6a0;
+            --success-light: rgba(6, 214, 160, 0.08);
+            --dark:          #2b2d42;
+            --gray:          #8d99ae;
+            --gray-light:    #e2e8f0;
+            --bg:            #edf2f4;
+            --card-bg:       #ffffff;
+            --border-radius: 14px;
+            --transition:    all 0.25s ease;
+            --shadow:        0 8px 30px rgba(43, 45, 66, 0.08);
+            --shadow-focus:  0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--dark);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+
+        /* ================================================================
+           CARD
+        ================================================================ */
+        .auth-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 440px;
+            padding: 40px 44px;
+            animation: fadeInUp 0.35s ease both;
+            text-align: center;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0);    }
+        }
+
+        /* ================================================================
+           ICON BADGE
+        ================================================================ */
+        .shield-badge {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+
+        .shield-badge i {
+            font-size: 32px;
+            color: var(--primary);
+        }
+
+        /* ================================================================
+           HEADER
+        ================================================================ */
+        .auth-card h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .auth-card .subtitle {
+            font-size: 13.5px;
+            color: var(--gray);
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .email-badge {
+            display: inline-block;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 20px;
+            margin-bottom: 28px;
+        }
+
+        /* ================================================================
+           MESSAGES
+        ================================================================ */
+        .messages-container { margin-bottom: 18px; text-align: left; }
+
+        .alert {
+            padding: 11px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin-bottom: 8px;
+        }
+
+        .alert-success { background: var(--success-light); color: #059669; border: 1px solid #a7f3d0; }
+        .alert-info    { background: var(--primary-light); color: var(--primary); border: 1px solid #bfdbfe; }
+        .alert-error,
+        .alert-warning { background: var(--danger-light); color: var(--danger); border: 1px solid #fecdd3; }
+
+        /* ================================================================
+           OTP BOXES (6 champs séparés)
+        ================================================================ */
+        .otp-boxes {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .otp-box {
+            width: 50px;
+            height: 58px;
+            border: 2px solid var(--gray-light);
+            border-radius: 10px;
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            color: var(--dark);
+            background: #fff;
+            outline: none;
+            transition: var(--transition);
+            caret-color: var(--primary);
+        }
+
+        .otp-box:focus {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-focus);
+            background: var(--primary-light);
+        }
+
+        .otp-box.is-filled {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .otp-box.is-invalid {
+            border-color: var(--danger);
+            background: var(--danger-light);
+            animation: shake 0.35s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%       { transform: translateX(-5px); }
+            40%       { transform: translateX(5px); }
+            60%       { transform: translateX(-4px); }
+            80%       { transform: translateX(4px); }
+        }
+
+        /* Champ caché qui récupère les 6 chiffres pour soumission */
+        #id_otp_code { display: none; }
+
+        .field-error {
+            font-size: 12px;
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            margin-bottom: 18px;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to   { opacity: 1; transform: translateY(0);    }
+        }
+
+        /* ================================================================
+           TIMER
+        ================================================================ */
+        .otp-timer {
+            font-size: 12.5px;
+            color: var(--gray);
+            margin-bottom: 22px;
+        }
+
+        .otp-timer #countdown {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .otp-timer #countdown.expired { color: var(--danger); }
+
+        /* ================================================================
+           BOUTON SUBMIT
+        ================================================================ */
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: var(--transition);
+            margin-bottom: 16px;
+        }
+
+        .btn-submit:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); }
+        .btn-submit:active:not(:disabled) { transform: translateY(0); }
+
+        .btn-submit:disabled {
+            background: var(--gray-light);
+            color: var(--gray);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255,255,255,0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ================================================================
+           BOUTON RENVOYER
+        ================================================================ */
+        .resend-section {
+            font-size: 13.5px;
+            color: var(--gray);
+            margin-bottom: 16px;
+        }
+
+        .btn-resend {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+            padding: 0;
+            transition: var(--transition);
+        }
+
+        .btn-resend:disabled {
+            color: var(--gray);
+            cursor: not-allowed;
+            text-decoration: none;
+        }
+
+        .btn-resend:hover:not(:disabled) { opacity: .8; }
+
+        /* ================================================================
+           BACK LINK
+        ================================================================ */
+        .back-link {
+            font-size: 13px;
+            color: var(--gray);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition);
+        }
+
+        .back-link:hover { color: var(--primary); }
+
+        /* ================================================================
+           RESPONSIVE
+        ================================================================ */
+        @media (max-width: 480px) {
+            .auth-card { padding: 32px 20px; }
+            .otp-box   { width: 42px; height: 50px; font-size: 20px; gap: 8px; }
+            .otp-boxes { gap: 8px; }
+        }
+
+        @media (max-width: 360px) {
+            .otp-box { width: 36px; height: 44px; font-size: 18px; }
+            .otp-boxes { gap: 6px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-card" role="main">
+
+    <!-- Icône -->
+    <div class="shield-badge" aria-hidden="true">
+        <i class="fa-solid fa-shield-halved"></i>
+    </div>
+
+    <!-- Header -->
+    <h1>Vérification en 2 étapes</h1>
+    <p class="subtitle">Un code de vérification à 6 chiffres a été envoyé à</p>
+    <span class="email-badge" aria-label="Code envoyé à {{ user_email }}">
+        {{ user_email }}
+    </span>
+
+    <!-- Messages Django -->
+    {% if messages %}
+    <div class="messages-container" role="status" aria-live="polite">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            <i class="fa-solid {% if 'success' in message.tags %}fa-circle-check{% elif 'error' in message.tags %}fa-circle-xmark{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
+            {{ message|safe }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Formulaire OTP -->
+    <form id="otp-form" method="post" novalidate aria-label="Formulaire de vérification OTP">
+        {% csrf_token %}
+
+        <!-- 6 cases visuelles -->
+        <div class="otp-boxes" role="group" aria-label="Saisir le code à 6 chiffres">
+            <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]"
+                aria-label="Chiffre 1" autocomplete="one-time-code" id="otp-0">
+            <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]"
+                aria-label="Chiffre 2" id="otp-1">
+            <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]"
+                aria-label="Chiffre 3" id="otp-2">
+            <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]"
+                aria-label="Chiffre 4" id="otp-3">
+            <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]"
+                aria-label="Chiffre 5" id="otp-4">
+            <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]"
+                aria-label="Chiffre 6" id="otp-5">
+        </div>
+
+        <!-- Champ caché pour Django -->
+        <input type="hidden" name="{{ form.otp_code.html_name }}" id="id_otp_code">
+
+        <!-- Erreur OTP -->
+        {% if form.otp_code.errors %}
+        <div class="field-error" role="alert" id="otp-error">
+            <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+            {{ form.otp_code.errors.0 }}
+        </div>
+        {% endif %}
+
+        <!-- Timer -->
+        <p class="otp-timer" aria-live="polite">
+            Code valide pendant <span id="countdown">10:00</span>
+        </p>
+
+        <!-- Bouton vérifier -->
+        <button type="submit" id="submit-btn" class="btn-submit" disabled aria-disabled="true">
+            <span class="spinner" id="spinner" aria-hidden="true"></span>
+            <span id="btn-text">
+                <i class="fa-solid fa-check-circle" aria-hidden="true"></i>
+                Vérifier le code
+            </span>
+        </button>
+
+        <!-- Renvoyer -->
+        <div class="resend-section">
+            Vous n'avez pas reçu le code ?
+            <button type="button" class="btn-resend" id="resend-btn" disabled aria-disabled="true"
+                onclick="resendOTP()">
+                Renvoyer un code
+            </button>
+            <span id="resend-timer"></span>
+        </div>
+    </form>
+
+    <!-- Retour -->
+    <a href="{% url 'login' %}" class="back-link" aria-label="Retour à la page de connexion">
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        Retour à la connexion
+    </a>
+
+</div><!-- .auth-card -->
+
+<script>
+    "use strict";
+
+    /* ====================================================================
+       GESTION DES 6 CASES OTP
+    ==================================================================== */
+    const boxes    = document.querySelectorAll('.otp-box');
+    const hidden   = document.getElementById('id_otp_code');
+    const submitBtn = document.getElementById('submit-btn');
+
+    function getFullCode() {
+        return Array.from(boxes).map(b => b.value).join('');
+    }
+
+    function updateHidden() {
+        const code = getFullCode();
+        hidden.value = code;
+        const complete = code.length === 6 && /^\d{6}$/.test(code);
+        submitBtn.disabled = !complete;
+        submitBtn.setAttribute('aria-disabled', String(!complete));
+    }
+
+    boxes.forEach((box, idx) => {
+        box.addEventListener('keydown', (e) => {
+            // Supprimer : effacer et reculer
+            if (e.key === 'Backspace') {
+                if (box.value) {
+                    box.value = '';
+                    box.classList.remove('is-filled');
+                } else if (idx > 0) {
+                    boxes[idx - 1].focus();
+                    boxes[idx - 1].value = '';
+                    boxes[idx - 1].classList.remove('is-filled');
+                }
+                updateHidden();
+                e.preventDefault();
+                return;
+            }
+
+            // Navigation clavier
+            if (e.key === 'ArrowLeft'  && idx > 0)           { boxes[idx - 1].focus(); e.preventDefault(); return; }
+            if (e.key === 'ArrowRight' && idx < boxes.length - 1) { boxes[idx + 1].focus(); e.preventDefault(); return; }
+
+            // Autoriser seulement les chiffres
+            if (!/^\d$/.test(e.key) && !['Tab','Delete'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        box.addEventListener('input', () => {
+            const val = box.value.replace(/\D/g, '');
+
+            // Coller un code entier dans la première case
+            if (val.length > 1 && idx === 0) {
+                const digits = val.slice(0, 6).split('');
+                digits.forEach((d, i) => {
+                    if (boxes[i]) {
+                        boxes[i].value = d;
+                        boxes[i].classList.add('is-filled');
+                    }
+                });
+                boxes[Math.min(5, digits.length - 1)].focus();
+                updateHidden();
+                return;
+            }
+
+            box.value = val.slice(-1); // garder uniquement le dernier chiffre
+            if (val) {
+                box.classList.add('is-filled');
+                if (idx < boxes.length - 1) boxes[idx + 1].focus();
+            } else {
+                box.classList.remove('is-filled');
+            }
+            updateHidden();
+        });
+
+        box.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const pasted = (e.clipboardData || window.clipboardData)
+                .getData('text').replace(/\D/g, '').slice(0, 6);
+            pasted.split('').forEach((d, i) => {
+                if (boxes[i]) {
+                    boxes[i].value = d;
+                    boxes[i].classList.add('is-filled');
+                }
+            });
+            boxes[Math.min(5, pasted.length - 1)]?.focus();
+            updateHidden();
+        });
+
+        box.addEventListener('focus', () => {
+            box.select();
+        });
+    });
+
+    // Focus auto sur la première case
+    boxes[0].focus();
+
+    /* ====================================================================
+       MARQUER LES CASES EN ERREUR (si erreur serveur)
+    ==================================================================== */
+    {% if form.otp_code.errors %}
+    boxes.forEach(b => {
+        b.classList.add('is-invalid');
+        b.classList.remove('is-filled');
+        b.value = '';
+    });
+    boxes[0].focus();
+    {% endif %}
+
+    /* ====================================================================
+       SPINNER SUR SUBMIT
+    ==================================================================== */
+    const otpForm = document.getElementById('otp-form');
+    otpForm.addEventListener('submit', (e) => {
+        if (submitBtn.disabled) { e.preventDefault(); return; }
+
+        // Validation finale
+        const code = getFullCode();
+        if (code.length !== 6 || !/^\d{6}$/.test(code)) {
+            e.preventDefault();
+            boxes.forEach(b => b.classList.add('is-invalid'));
+            return;
+        }
+
+        document.getElementById('spinner').style.display = 'block';
+        document.getElementById('btn-text').style.display = 'none';
+        submitBtn.disabled = true;
+    });
+
+    /* ====================================================================
+       COUNTDOWN TIMER (10 minutes)
+    ==================================================================== */
+    let totalSeconds = 10 * 60;
+    const countdownEl = document.getElementById('countdown');
+
+    const countdownInterval = setInterval(() => {
+        totalSeconds--;
+        if (totalSeconds <= 0) {
+            clearInterval(countdownInterval);
+            countdownEl.textContent = 'Expiré';
+            countdownEl.classList.add('expired');
+            submitBtn.disabled = true;
+            enableResend();
+            return;
+        }
+        const m = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+        const s = String(totalSeconds % 60).padStart(2, '0');
+        countdownEl.textContent = `${m}:${s}`;
+
+        // Activer le bouton "renvoyer" à 30s avant expiration
+        if (totalSeconds <= 30) enableResend();
+    }, 1000);
+
+    /* ====================================================================
+       BOUTON RENVOYER (délai de 30 secondes)
+    ==================================================================== */
+    const resendBtn   = document.getElementById('resend-btn');
+    const resendTimer = document.getElementById('resend-timer');
+    let resendCooldown = 30;
+
+    function enableResend() {
+        resendBtn.disabled = false;
+        resendBtn.setAttribute('aria-disabled', 'false');
+        resendTimer.textContent = '';
+    }
+
+    // Démarrer un cooldown visuel de 30 secondes
+    const resendInterval = setInterval(() => {
+        resendCooldown--;
+        if (resendCooldown <= 0) {
+            clearInterval(resendInterval);
+            enableResend();
+        } else {
+            resendTimer.textContent = `(${resendCooldown}s)`;
+        }
+    }, 1000);
+
+    function resendOTP() {
+        clearInterval(countdownInterval);
+        window.location.href = "{% url 'resend_otp' %}";
+    }
+</script>
+</body>
+</html>

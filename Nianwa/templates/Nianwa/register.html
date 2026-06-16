@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription — NianwaSafe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ================================================================
+           VARIABLES & RESET
+        ================================================================ */
+        :root {
+            --primary:        #4361ee;
+            --primary-dark:   #3f37c9;
+            --primary-light:  rgba(67, 97, 238, 0.08);
+            --danger:         #f72585;
+            --danger-light:   rgba(247, 37, 133, 0.08);
+            --success:        #06d6a0;
+            --success-light:  rgba(6, 214, 160, 0.08);
+            --warning:        #f8961e;
+            --dark:           #2b2d42;
+            --gray:           #8d99ae;
+            --gray-light:     #e2e8f0;
+            --bg:             #edf2f4;
+            --card-bg:        #ffffff;
+            --border-radius:  14px;
+            --transition:     all 0.25s ease;
+            --shadow:         0 8px 30px rgba(43, 45, 66, 0.08);
+            --shadow-focus:   0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--dark);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+        }
+
+        /* ================================================================
+           CARD
+        ================================================================ */
+        .auth-card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 520px;
+            padding: 40px 44px;
+            animation: fadeInUp 0.35s ease both;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0);    }
+        }
+
+        /* ================================================================
+           HEADER
+        ================================================================ */
+        .auth-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+            text-decoration: none;
+            margin-bottom: 20px;
+        }
+
+        .brand i { font-size: 26px; }
+
+        .auth-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 6px;
+        }
+
+        .auth-header p {
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        /* ================================================================
+           MESSAGES DJANGO
+        ================================================================ */
+        .messages-container { margin-bottom: 20px; }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .alert-success { background: var(--success-light); color: #059669; border: 1px solid #a7f3d0; }
+        .alert-info    { background: var(--primary-light); color: var(--primary); border: 1px solid #bfdbfe; }
+        .alert-error,
+        .alert-warning { background: var(--danger-light); color: var(--danger); border: 1px solid #fecdd3; }
+
+        /* ================================================================
+           FORM
+        ================================================================ */
+        form { display: flex; flex-direction: column; gap: 0; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .form-group:last-child { margin-bottom: 0; }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        label .required {
+            color: var(--danger);
+            font-size: 15px;
+            line-height: 1;
+        }
+
+        /* -------- Input wrapper -------- */
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            color: var(--gray);
+            font-size: 15px;
+            pointer-events: none;
+            transition: var(--transition);
+        }
+
+        .input-toggle {
+            position: absolute;
+            right: 14px;
+            color: var(--gray);
+            font-size: 15px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+            transition: var(--transition);
+        }
+
+        .input-toggle:hover { color: var(--primary); }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        input[type="password"] {
+            width: 100%;
+            padding: 11px 14px 11px 42px;
+            border: 1.5px solid var(--gray-light);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--dark);
+            background: #fff;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        input.has-toggle { padding-right: 44px; }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-focus);
+        }
+
+        input:focus + .input-icon,
+        .input-wrapper:focus-within .input-icon {
+            color: var(--primary);
+        }
+
+        input.is-valid   { border-color: var(--success); }
+        input.is-invalid { border-color: var(--danger); }
+
+        /* -------- Error & hint -------- */
+        .field-error {
+            font-size: 12px;
+            color: var(--danger);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to   { opacity: 1; transform: translateY(0);    }
+        }
+
+        .field-hint {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        /* ================================================================
+           PASSWORD STRENGTH
+        ================================================================ */
+        #password-strength {
+            margin-top: 6px;
+            display: none;
+        }
+
+        .strength-bar {
+            height: 4px;
+            border-radius: 4px;
+            background: var(--gray-light);
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .strength-fill {
+            height: 100%;
+            border-radius: 4px;
+            width: 0;
+            transition: width 0.35s ease, background-color 0.35s ease;
+        }
+
+        .strength-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--gray);
+            transition: color 0.3s;
+        }
+
+        /* ================================================================
+           CHECKBOX
+        ================================================================ */
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            padding: 0;
+            border: 1.5px solid var(--gray-light);
+            border-radius: 4px;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 1px;
+            accent-color: var(--primary);
+        }
+
+        .checkbox-group label {
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--gray);
+            cursor: pointer;
+        }
+
+        .checkbox-group a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .checkbox-group a:hover { text-decoration: underline; }
+
+        /* ================================================================
+           SUBMIT BUTTON
+        ================================================================ */
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: var(--transition);
+            margin-top: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-submit:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); }
+        .btn-submit:active:not(:disabled) { transform: translateY(0); }
+
+        .btn-submit:disabled {
+            background: var(--gray-light);
+            color: var(--gray);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Spinner */
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2.5px solid rgba(255,255,255,0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ================================================================
+           FOOTER LINK
+        ================================================================ */
+        .auth-footer {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 13.5px;
+            color: var(--gray);
+        }
+
+        .auth-footer a {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover { text-decoration: underline; }
+
+        /* ================================================================
+           RESPONSIVE
+        ================================================================ */
+        @media (max-width: 560px) {
+            .auth-card { padding: 32px 24px; }
+            .form-row  { grid-template-columns: 1fr; gap: 0; }
+        }
+
+        @media (max-width: 380px) {
+            .auth-card { padding: 24px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="auth-card" role="main">
+
+    <!-- Header -->
+    <div class="auth-header">
+        <a href="/" class="brand" aria-label="Accueil NianwaSafe">
+            <i class="fa-solid fa-heart-pulse" aria-hidden="true"></i>NianwaSafe
+        </a>
+        <h1>Créer un compte</h1>
+        <p>Rejoignez la plateforme de surveillance cardiaque</p>
+    </div>
+
+    <!-- Messages Django -->
+    {% if messages %}
+    <div class="messages-container" role="status" aria-live="polite">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+            <i class="fa-solid {% if 'success' in message.tags %}fa-circle-check{% elif 'error' in message.tags %}fa-circle-xmark{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
+            {{ message|safe }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Formulaire -->
+    <form id="register-form" method="post" novalidate aria-label="Formulaire d'inscription">
+        {% csrf_token %}
+
+        <!-- Prénom / Nom -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="{{ form.first_name.id_for_label }}">
+                    Prénom <span class="required" aria-hidden="true">*</span>
+                </label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-user input-icon" aria-hidden="true"></i>
+                    <input
+                        type="text"
+                        id="{{ form.first_name.id_for_label }}"
+                        name="{{ form.first_name.html_name }}"
+                        value="{{ form.first_name.value|default:'' }}"
+                        placeholder="Prénom"
+                        autocomplete="given-name"
+                        aria-required="true"
+                        aria-describedby="first_name-error"
+                        {% if form.first_name.errors %}class="is-invalid"{% endif %}
+                        required
+                    >
+                </div>
+                {% if form.first_name.errors %}
+                <span class="field-error" id="first_name-error" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    {{ form.first_name.errors.0 }}
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.last_name.id_for_label }}">
+                    Nom <span class="required" aria-hidden="true">*</span>
+                </label>
+                <div class="input-wrapper">
+                    <i class="fa-solid fa-user input-icon" aria-hidden="true"></i>
+                    <input
+                        type="text"
+                        id="{{ form.last_name.id_for_label }}"
+                        name="{{ form.last_name.html_name }}"
+                        value="{{ form.last_name.value|default:'' }}"
+                        placeholder="Nom de famille"
+                        autocomplete="family-name"
+                        aria-required="true"
+                        aria-describedby="last_name-error"
+                        {% if form.last_name.errors %}class="is-invalid"{% endif %}
+                        required
+                    >
+                </div>
+                {% if form.last_name.errors %}
+                <span class="field-error" id="last_name-error" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                    {{ form.last_name.errors.0 }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+            <label for="{{ form.email.id_for_label }}">
+                Adresse e-mail <span class="required" aria-hidden="true">*</span>
+            </label>
+            <div class="input-wrapper">
+                <i class="fa-solid fa-envelope input-icon" aria-hidden="true"></i>
+                <input
+                    type="email"
+                    id="{{ form.email.id_for_label }}"
+                    name="{{ form.email.html_name }}"
+                    value="{{ form.email.value|default:'' }}"
+                    placeholder="exemple@hopital.fr"
+                    autocomplete="email"
+                    aria-required="true"
+                    aria-describedby="email-error"
+                    {% if form.email.errors %}class="is-invalid"{% endif %}
+                    required
+                >
+            </div>
+            {% if form.email.errors %}
+            <span class="field-error" id="email-error" role="alert">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                {{ form.email.errors.0 }}
+            </span>
+            {% endif %}
+        </div>
+
+        <!-- Téléphone -->
+        <div class="form-group">
+            <label for="{{ form.phone.id_for_label }}">
+                Numéro de téléphone
+                <span style="font-weight:400; color:var(--gray)">(optionnel)</span>
+            </label>
+            <div class="input-wrapper">
+                <i class="fa-solid fa-phone input-icon" aria-hidden="true"></i>
+                <input
+                    type="tel"
+                    id="{{ form.phone.id_for_label }}"
+                    name="{{ form.phone.html_name }}"
+                    value="{{ form.phone.value|default:'' }}"
+                    placeholder="+221 77 000 00 00"
+                    autocomplete="tel"
+                    aria-describedby="phone-error"
+                    {% if form.phone.errors %}class="is-invalid"{% endif %}
+                >
+            </div>
+            {% if form.phone.errors %}
+            <span class="field-error" id="phone-error" role="alert">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                {{ form.phone.errors.0 }}
+            </span>
+            {% endif %}
+        </div>
+
+        <!-- Mot de passe -->
+        <div class="form-group">
+            <label for="{{ form.password.id_for_label }}">
+                Mot de passe <span class="required" aria-hidden="true">*</span>
+            </label>
+            <div class="input-wrapper">
+                <i class="fa-solid fa-lock input-icon" aria-hidden="true"></i>
+                <input
+                    type="password"
+                    id="{{ form.password.id_for_label }}"
+                    name="{{ form.password.html_name }}"
+                    placeholder="Créer un mot de passe sécurisé"
+                    autocomplete="new-password"
+                    class="has-toggle{% if form.password.errors %} is-invalid{% endif %}"
+                    aria-required="true"
+                    aria-describedby="password-strength password-error"
+                    required
+                >
+                <button type="button" class="input-toggle" id="toggle-password"
+                    aria-label="Afficher/Masquer le mot de passe"
+                    aria-pressed="false">
+                    <i class="fa-solid fa-eye" id="eye-icon"></i>
+                </button>
+            </div>
+
+            <!-- Indicateur de robustesse -->
+            <div id="password-strength" role="status" aria-live="polite">
+                <div class="strength-bar">
+                    <div class="strength-fill" id="strength-fill"></div>
+                </div>
+                <span class="strength-label" id="strength-label"></span>
+            </div>
+
+            {% if form.password.errors %}
+            <span class="field-error" id="password-error" role="alert">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                {{ form.password.errors.0 }}
+            </span>
+            {% else %}
+            <span class="field-hint" id="password-hint">
+                8 caractères minimum, une majuscule, un chiffre et un caractère spécial.
+            </span>
+            {% endif %}
+        </div>
+
+        <!-- Confirmation mot de passe -->
+        <div class="form-group">
+            <label for="{{ form.password_confirm.id_for_label }}">
+                Confirmer le mot de passe <span class="required" aria-hidden="true">*</span>
+            </label>
+            <div class="input-wrapper">
+                <i class="fa-solid fa-lock-open input-icon" aria-hidden="true"></i>
+                <input
+                    type="password"
+                    id="{{ form.password_confirm.id_for_label }}"
+                    name="{{ form.password_confirm.html_name }}"
+                    placeholder="Répéter le mot de passe"
+                    autocomplete="new-password"
+                    class="has-toggle{% if form.password_confirm.errors %} is-invalid{% endif %}"
+                    aria-required="true"
+                    aria-describedby="confirm-error"
+                    required
+                >
+                <button type="button" class="input-toggle" id="toggle-confirm"
+                    aria-label="Afficher/Masquer la confirmation"
+                    aria-pressed="false">
+                    <i class="fa-solid fa-eye" id="eye-icon-confirm"></i>
+                </button>
+            </div>
+            {% if form.password_confirm.errors %}
+            <span class="field-error" id="confirm-error" role="alert">
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                {{ form.password_confirm.errors.0 }}
+            </span>
+            {% endif %}
+        </div>
+
+        <!-- CGU -->
+        <div class="checkbox-group">
+            <input type="checkbox" id="accept-cgu" name="accept_cgu" required
+                aria-required="true" aria-describedby="cgu-error">
+            <label for="accept-cgu">
+                J'accepte les <a href="#" tabindex="0">Conditions d'utilisation</a>
+                et la <a href="#" tabindex="0">Politique de confidentialité</a>
+            </label>
+        </div>
+
+        <!-- Bouton soumettre -->
+        <button type="submit" id="submit-btn" class="btn-submit" disabled aria-disabled="true">
+            <span class="spinner" id="spinner" aria-hidden="true"></span>
+            <span id="btn-text">
+                <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                Créer mon compte
+            </span>
+        </button>
+    </form>
+
+    <!-- Lien connexion -->
+    <p class="auth-footer">
+        Vous avez déjà un compte ?
+        <a href="{% url 'login' %}">Se connecter</a>
+    </p>
+
+</div><!-- .auth-card -->
+
+<script>
+    "use strict";
+
+    /* ====================================================================
+       TOGGLE VISIBILITÉ MOT DE PASSE
+    ==================================================================== */
+    function setupToggle(toggleId, inputId, iconId) {
+        const btn   = document.getElementById(toggleId);
+        const input = document.getElementById(inputId);
+        const icon  = document.getElementById(iconId);
+        if (!btn || !input || !icon) return;
+
+        btn.addEventListener('click', () => {
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            icon.className = isHidden ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+            btn.setAttribute('aria-pressed', String(isHidden));
+        });
+    }
+
+    setupToggle('toggle-password', '{{ form.password.id_for_label }}', 'eye-icon');
+    setupToggle('toggle-confirm',  '{{ form.password_confirm.id_for_label }}', 'eye-icon-confirm');
+
+    /* ====================================================================
+       INDICATEUR DE ROBUSTESSE DU MOT DE PASSE
+    ==================================================================== */
+    const pwdInput   = document.getElementById('{{ form.password.id_for_label }}');
+    const strengthEl = document.getElementById('password-strength');
+    const fillEl     = document.getElementById('strength-fill');
+    const labelEl    = document.getElementById('strength-label');
+
+    const LEVELS = [
+        { label: 'Très faible', color: '#f72585', width: '20%' },
+        { label: 'Faible',      color: '#f8961e', width: '40%' },
+        { label: 'Moyen',       color: '#f8961e', width: '60%' },
+        { label: 'Fort',        color: '#06d6a0', width: '80%' },
+        { label: 'Très fort',   color: '#06d6a0', width: '100%'},
+    ];
+
+    function calcStrength(pwd) {
+        let score = 0;
+        if (pwd.length >= 8)                     score++;
+        if (pwd.length >= 12)                    score++;
+        if (/[A-Z]/.test(pwd))                   score++;
+        if (/[0-9]/.test(pwd))                   score++;
+        if (/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd)) score++;
+        return Math.min(score, 4);
+    }
+
+    pwdInput.addEventListener('input', () => {
+        const val = pwdInput.value;
+        if (!val) {
+            strengthEl.style.display = 'none';
+            return;
+        }
+        strengthEl.style.display = 'block';
+        const idx = calcStrength(val);
+        fillEl.style.width           = LEVELS[idx].width;
+        fillEl.style.backgroundColor = LEVELS[idx].color;
+        labelEl.textContent          = LEVELS[idx].label;
+        labelEl.style.color          = LEVELS[idx].color;
+    });
+
+    /* ====================================================================
+       VALIDATION EN TEMPS RÉEL — CORRESPONDANCE DES MOTS DE PASSE
+    ==================================================================== */
+    const confirmInput = document.getElementById('{{ form.password_confirm.id_for_label }}');
+
+    function checkMatch() {
+        if (!confirmInput.value) return;
+        const match = pwdInput.value === confirmInput.value;
+        confirmInput.classList.toggle('is-valid',   match);
+        confirmInput.classList.toggle('is-invalid', !match);
+    }
+
+    confirmInput.addEventListener('input', checkMatch);
+    pwdInput.addEventListener('input',    checkMatch);
+
+    /* ====================================================================
+       ACTIVATION DU BOUTON SUBMIT (form valide + CGU cochée)
+    ==================================================================== */
+    const submitBtn = document.getElementById('submit-btn');
+    const cguCheck  = document.getElementById('accept-cgu');
+    const form      = document.getElementById('register-form');
+
+    function validateAll() {
+        const fields = form.querySelectorAll('input[required]');
+        let allFilled = true;
+        fields.forEach(f => {
+            if (f.type === 'checkbox' ? !f.checked : !f.value.trim()) {
+                allFilled = false;
+            }
+        });
+        const disabled = !allFilled;
+        submitBtn.disabled = disabled;
+        submitBtn.setAttribute('aria-disabled', String(disabled));
+    }
+
+    form.querySelectorAll('input').forEach(el => {
+        el.addEventListener('input',  validateAll);
+        el.addEventListener('change', validateAll);
+    });
+
+    validateAll(); // état initial
+
+    /* ====================================================================
+       SPINNER SUR SUBMIT
+    ==================================================================== */
+    form.addEventListener('submit', (e) => {
+        if (submitBtn.disabled) { e.preventDefault(); return; }
+        const spinner = document.getElementById('spinner');
+        const btnText = document.getElementById('btn-text');
+        spinner.style.display = 'block';
+        btnText.style.display = 'none';
+        submitBtn.disabled    = true;
+    });
+
+    /* ====================================================================
+       VALIDATION LIVE DES CHAMPS (contour rouge/vert on blur)
+    ==================================================================== */
+    document.querySelectorAll('input[required]:not([type="checkbox"])').forEach(input => {
+        input.addEventListener('blur', () => {
+            if (input.value.trim()) {
+                input.classList.remove('is-invalid');
+                if (!input.classList.contains('is-valid')) input.classList.add('is-valid');
+            } else {
+                input.classList.remove('is-valid');
+                input.classList.add('is-invalid');
+            }
+        });
+    });
+</script>
+</body>
+</html>

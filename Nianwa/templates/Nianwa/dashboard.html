@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NianwaSafe — Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'Nianwa/css/all-fixed.min.css' %}">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --purple: #8b5cf6;
+            --dark: #2b2d42;
+            --light: #f8f9fa;
+            --gray: #8d99ae;
+            --bg-color: #edf2f4;
+            --card-bg: #ffffff;
+            --border-radius: 12px;
+        }
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; }
+        body { background:var(--bg-color); color:var(--dark); display:flex; min-height:100vh; }
+
+        /* ── Sidebar ── */
+        .sidebar { width:260px; background:var(--card-bg); box-shadow:2px 0 10px rgba(0,0,0,.05); display:flex; flex-direction:column; padding:20px 0; z-index:10; flex-shrink:0; }
+        .sidebar-brand { font-size:22px; font-weight:700; color:var(--primary); text-align:center; margin-bottom:36px; display:flex; align-items:center; justify-content:center; gap:10px; padding:0 10px; }
+        .nav-item { padding:14px 24px; display:flex; align-items:center; gap:14px; color:var(--gray); text-decoration:none; font-weight:500; transition:.3s; }
+        .nav-item:hover, .nav-item.active { background:rgba(67,97,238,.1); color:var(--primary); border-right:4px solid var(--primary); }
+
+        /* ── Main ── */
+        .main-content { flex:1; padding:28px; overflow-y:auto; }
+        .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+        .page-header h1 { font-size:26px; color:var(--dark); }
+        .user-info { display:flex; align-items:center; gap:10px; font-weight:600; }
+        .user-info img { width:38px; height:38px; border-radius:50%; }
+
+        /* ── Badge WS ── */
+        .ws-badge { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:20px; font-size:13px; font-weight:600; margin-bottom:20px; transition:.4s; background:rgba(247,37,133,.1); color:var(--danger); }
+        .ws-badge.connected { background:rgba(76,201,240,.12); color:var(--success); }
+        .ws-dot { width:8px; height:8px; border-radius:50%; background:currentColor; animation:pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+        /* ── KPI grid ── */
+        .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:16px; margin-bottom:24px; }
+        .kpi-card { background:var(--card-bg); padding:20px; border-radius:var(--border-radius); box-shadow:0 4px 6px rgba(0,0,0,.03); display:flex; justify-content:space-between; align-items:center; opacity:.55; transition:.4s; border-left:4px solid transparent; }
+        .kpi-card.live { opacity:1; }
+        .kpi-card.bpm  { border-left-color:var(--danger); }
+        .kpi-card.spo2 { border-left-color:var(--success); }
+        .kpi-card.temp { border-left-color:var(--purple); }
+        .kpi-card.hum  { border-left-color:var(--warning); }
+        .kpi-info h3 { font-size:13px; color:var(--gray); margin-bottom:6px; }
+        .kpi-value { font-size:30px; font-weight:800; color:var(--dark); line-height:1; }
+        .kpi-sub { font-size:11px; color:var(--gray); margin-top:4px; }
+        .kpi-icon { width:48px; height:48px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+
+        /* ── Cards ── */
+        .cards-row { display:grid; grid-template-columns:2fr 1fr; gap:20px; }
+        .card { background:var(--card-bg); padding:24px; border-radius:var(--border-radius); box-shadow:0 4px 6px rgba(0,0,0,.03); }
+        .card h2 { font-size:16px; font-weight:600; color:var(--dark); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .chart-wrap { position:relative; height:240px; }
+
+        /* ── Temps réel mini ── */
+        .rt-grid { display:grid; grid-template-columns:1fr; gap:16px; }
+
+        /* ── Modale ── */
+        .modal-ov { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center; }
+        .modal-ov.open { display:flex; }
+        .modal-box { background:#fff; border-radius:14px; padding:32px; width:90%; max-width:380px; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,.15); }
+        .modal-icon { width:56px; height:56px; border-radius:50%; background:rgba(247,37,133,.1); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
+        .modal-icon i { font-size:24px; color:var(--danger); }
+        .modal-box h3 { margin-bottom:8px; font-size:18px; }
+        .modal-box p { color:var(--gray); font-size:14px; margin-bottom:22px; line-height:1.6; }
+        .modal-actions { display:flex; gap:12px; }
+        .btn-cancel { flex:1; padding:11px; background:var(--light); border:1.5px solid #e2e8f0; border-radius:8px; cursor:pointer; font-size:14px; font-weight:600; }
+
+        /* ── Responsive ── */
+        @media(max-width:1024px) { .cards-row { grid-template-columns:1fr; } }
+        @media(max-width:768px) {
+            body { flex-direction:column; }
+            .sidebar { width:100%; flex-direction:row; padding:12px 0; align-items:center; }
+            .sidebar-brand { margin-bottom:0; font-size:17px; min-width:110px; padding:0 10px; }
+            .sidebar nav { display:flex; flex:1; overflow-x:auto; padding:0 8px; }
+            .nav-item { padding:10px 14px; font-size:12px; flex-shrink:0; }
+            .main-content { padding:14px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Modale déconnexion -->
+<div class="modal-ov" id="logout-modal">
+    <div class="modal-box">
+        <div class="modal-icon"><i class="fa-solid fa-right-from-bracket"></i></div>
+        <h3>Déconnexion</h3>
+        <p>Êtes-vous sûr de vouloir vous déconnecter de NianwaSafe ?</p>
+        <div class="modal-actions">
+            <button class="btn-cancel" onclick="document.getElementById('logout-modal').classList.remove('open')">Annuler</button>
+            <form method="post" action="{% url 'logout' %}" style="flex:1;">
+                {% csrf_token %}
+                <button type="submit" style="width:100%;padding:11px;background:var(--danger);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;">Se déconnecter</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<aside class="sidebar">
+    <div class="sidebar-brand"><i class="fa-solid fa-heart-pulse"></i>NianwaSafe</div>
+    <nav>
+        <a href="{% url 'dashboard' %}" class="nav-item active"><i class="fa-solid fa-chart-pie"></i> Vue d'ensemble</a>
+        <a href="{% url 'analyse' %}" class="nav-item"><i class="fa-solid fa-stethoscope"></i> Nouvelle Analyse</a>
+        <a href="{% url 'capteurs' %}" class="nav-item"><i class="fa-solid fa-shirt"></i> Moniteurs</a>
+        <a href="{% url 'patients' %}" class="nav-item"><i class="fa-solid fa-users"></i> Patients</a>
+        <a href="{% url 'alertes' %}" class="nav-item"><i class="fa-solid fa-bell"></i> Alertes</a>
+        <a href="{% url 'parametres' %}" class="nav-item"><i class="fa-solid fa-gear"></i> Paramètres</a>
+    </nav>
+    <!-- Pied sidebar -->
+    <div style="margin-top:auto;padding:14px 20px 0;border-top:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;">
+        <img src="https://ui-avatars.com/api/?name={{ request.user.first_name|urlencode }}+{{ request.user.last_name|urlencode }}&background=4361ee&color=fff&size=36"
+             style="width:36px;height:36px;border-radius:50%;flex-shrink:0;" alt="">
+        <div style="overflow:hidden;flex:1;">
+            <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Dr. {{ request.user.last_name }}</div>
+            <div style="font-size:11px;color:var(--gray);">{{ request.user.email }}</div>
+        </div>
+        <button onclick="document.getElementById('logout-modal').classList.add('open')"
+                style="background:none;border:none;color:var(--gray);cursor:pointer;font-size:16px;padding:4px;border-radius:4px;"
+                title="Se déconnecter">
+            <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+    </div>
+</aside>
+
+<main class="main-content">
+
+    <div class="page-header">
+        <h1>Tableau de bord Analytique</h1>
+        <div class="user-info">
+            <span>Dr. {{ request.user.last_name|default:request.user.first_name }}</span>
+            <img src="https://ui-avatars.com/api/?name={{ request.user.first_name|urlencode }}+{{ request.user.last_name|urlencode }}&background=4361ee&color=fff" alt="">
+        </div>
+    </div>
+
+    <!-- Badge statut connexion ESP32 -->
+    <div id="ws-badge" class="ws-badge">
+        <span class="ws-dot"></span>
+        <span id="ws-label">ESP32 déconnecté</span>
+    </div>
+
+    <!-- KPI statiques -->
+    <div class="kpi-grid" style="margin-bottom:16px;">
+        <div class="kpi-card live" style="border-left:4px solid var(--primary);">
+            <div class="kpi-info">
+                <h3>Analyses effectuées</h3>
+                <div class="kpi-value">1 248</div>
+            </div>
+            <div class="kpi-icon" style="background:rgba(67,97,238,.1);color:var(--primary);"><i class="fa-solid fa-file-medical"></i></div>
+        </div>
+        <div class="kpi-card live" style="border-left:4px solid var(--danger);">
+            <div class="kpi-info">
+                <h3>Risques Élevés</h3>
+                <div class="kpi-value">142</div>
+            </div>
+            <div class="kpi-icon" style="background:rgba(247,37,133,.1);color:var(--danger);"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        </div>
+        <div class="kpi-card live" style="border-left:4px solid var(--success);">
+            <div class="kpi-info">
+                <h3>Score Cardio Moyen</h3>
+                <div class="kpi-value">0.34</div>
+            </div>
+            <div class="kpi-icon" style="background:rgba(76,201,240,.1);color:var(--success);"><i class="fa-solid fa-heart-circle-bolt"></i></div>
+        </div>
+    </div>
+
+    <!-- KPI temps réel ESP32 -->
+    <div style="font-size:13px;font-weight:600;color:var(--gray);margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;">
+        <i class="fa-solid fa-shirt" style="color:var(--primary);"></i> Données temps réel — T-shirt ESP32
+    </div>
+    <div class="kpi-grid">
+        <!-- BPM -->
+        <div class="kpi-card bpm" id="kpi-bpm">
+            <div class="kpi-info">
+                <h3><i class="fa-solid fa-heart-pulse" style="color:var(--danger);"></i> Fréq. Cardiaque</h3>
+                <div class="kpi-value" id="val-bpm">--</div>
+                <div class="kpi-sub"><span id="unit-bpm">bpm</span> &nbsp;|&nbsp; <span id="status-bpm">En attente</span></div>
+            </div>
+            <div class="kpi-icon" style="background:rgba(247,37,133,.1);color:var(--danger);"><i class="fa-solid fa-heart-pulse"></i></div>
+        </div>
+        <!-- SpO2 -->
+        <div class="kpi-card spo2" id="kpi-spo2">
+            <div class="kpi-info">
+                <h3><i class="fa-solid fa-lungs" style="color:var(--success);"></i> SpO2</h3>
+                <div class="kpi-value" id="val-spo2">--</div>
+                <div class="kpi-sub"><span id="unit-spo2">%</span> &nbsp;|&nbsp; <span id="status-spo2">En attente</span></div>
+            </div>
+            <div class="kpi-icon" style="background:rgba(76,201,240,.1);color:var(--success);"><i class="fa-solid fa-lungs"></i></div>
+        </div>
+        <!-- Température -->
+        <div class="kpi-card temp" id="kpi-temp">
+            <div class="kpi-info">
+                <h3><i class="fa-solid fa-thermometer-half" style="color:var(--purple);"></i> Température</h3>
+                <div class="kpi-value" id="val-temp">--</div>
+                <div class="kpi-sub"><span id="unit-temp">°C</span> &nbsp;|&nbsp; <span id="status-temp">En attente</span></div>
+            </div>
+            <div class="kpi-icon" style="background:rgba(139,92,246,.1);color:var(--purple);"><i class="fa-solid fa-thermometer-half"></i></div>
+        </div>
+        <!-- Humidité -->
+        <div class="kpi-card hum" id="kpi-hum">
+            <div class="kpi-info">
+                <h3><i class="fa-solid fa-droplet" style="color:var(--warning);"></i> Humidité</h3>
+                <div class="kpi-value" id="val-hum">--</div>
+                <div class="kpi-sub"><span id="unit-hum">%</span> &nbsp;|&nbsp; <span id="status-hum">En attente</span></div>
+            </div>
+            <div class="kpi-icon" style="background:rgba(248,150,30,.1);color:var(--warning);"><i class="fa-solid fa-droplet"></i></div>
+        </div>
+    </div>
+
+    <!-- Graphiques -->
+    <div class="cards-row" style="margin-top:24px;">
+        <div class="card">
+            <h2><i class="fa-solid fa-chart-line" style="color:var(--primary);"></i> Évolution temps réel (Temp & Humidité)</h2>
+            <div class="chart-wrap"><canvas id="chart-realtime"></canvas></div>
+        </div>
+        <div class="rt-grid">
+            <div class="card">
+                <h2><i class="fa-solid fa-chart-pie" style="color:var(--danger);"></i> Répartition Risques AVC</h2>
+                <div class="chart-wrap"><canvas id="chart-risk"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+</main>
+
+<script>
+"use strict";
+
+/* ══════════════════════════════════════
+   WEBSOCKET
+══════════════════════════════════════ */
+const WS_URL = `ws://${window.location.host}/ws/capteurs/`;
+let ws, reconnTimer;
+
+const badge  = document.getElementById('ws-badge');
+const wslbl  = document.getElementById('ws-label');
+
+function setStatus(state) {
+    badge.className = 'ws-badge' + (state === 'connected' ? ' connected' : '');
+    wslbl.textContent = state === 'connected' ? 'ESP32 connecté ✓' : 'ESP32 déconnecté';
+}
+
+function connectWS() {
+    console.log('[NianwaSafe] Connexion →', WS_URL);
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+        setStatus('connected');
+        clearTimeout(reconnTimer);
+        console.log('[NianwaSafe] ✅ Connecté');
+    };
+
+    ws.onmessage = (e) => {
+        try {
+            const d = JSON.parse(e.data);
+            console.log('[NianwaSafe] 📨', d);
+            if (d.type === 'vitals') handleVitals(d);
+        } catch(err) {
+            console.error('[NianwaSafe] JSON invalide:', err, e.data);
+        }
+    };
+
+    ws.onerror  = (err) => console.error('[NianwaSafe] Erreur WS:', err);
+
+    ws.onclose  = (e) => {
+        setStatus('disconnected');
+        console.warn('[NianwaSafe] Déconnecté (code', e.code, ') — reconnexion 5s');
+        reconnTimer = setTimeout(connectWS, 5000);
+    };
+}
+
+connectWS();
+
+/* ══════════════════════════════════════
+   GESTION DES VITAUX
+══════════════════════════════════════ */
+function statusBPM(v) {
+    if (v === 0 || v === null) return ['Capteur init...', '#8d99ae'];
+    if (v < 50)   return ['Bradycardie ⚠', '#f72585'];
+    if (v <= 100) return ['Normal ✓', '#4cc9f0'];
+    if (v <= 120) return ['Élevé', '#f8961e'];
+    return ['Tachycardie ⚠', '#f72585'];
+}
+function statusSPO2(v) {
+    if (v === 0 || v === null) return ['Capteur init...', '#8d99ae'];
+    if (v >= 95) return ['Excellent ✓', '#4cc9f0'];
+    if (v >= 90) return ['Faible ⚠', '#f8961e'];
+    return ['Critique ⚠', '#f72585'];
+}
+function statusTemp(v) {
+    if (v === null) return ['En attente', '#8d99ae'];
+    if (v < 35)    return ['Hypothermie ⚠', '#f72585'];
+    if (v <= 37.5) return ['Normal ✓', '#4cc9f0'];
+    if (v <= 38.5) return ['Fièvre légère', '#f8961e'];
+    return ['Fièvre ⚠', '#f72585'];
+}
+
+function updateKPI(id, rawValue, formatFn, statusFn) {
+    const card   = document.getElementById('kpi-' + id);
+    const valEl  = document.getElementById('val-' + id);
+    const stEl   = document.getElementById('status-' + id);
+
+    valEl.textContent = formatFn(rawValue);
+    const [label, color] = statusFn(rawValue);
+    stEl.textContent  = label;
+    stEl.style.color  = color;
+    card.classList.add('live');
+}
+
+function handleVitals(d) {
+    const bpm  = d.bpm  !== undefined ? Number(d.bpm)  : null;
+    const spo2 = d.spo2 !== undefined ? Number(d.spo2) : null;
+    const temp = d.temp !== undefined ? Number(d.temp) : null;
+    const hum  = d.hum  !== undefined ? Number(d.hum)  : null;
+
+    updateKPI('bpm',  bpm,  v => v !== null ? v       : '--', statusBPM);
+    updateKPI('spo2', spo2, v => v !== null ? v + ' %' : '--', statusSPO2);
+    updateKPI('temp', temp, v => v !== null ? v.toFixed(1) + ' °C' : '--', statusTemp);
+    updateKPI('hum',  hum,  v => v !== null ? v.toFixed(0) + ' %' : '--', () => ['Normal', '#4cc9f0']);
+
+    // Graphique temps réel
+    if (temp !== null) pushChart(temp, hum);
+}
+
+/* ══════════════════════════════════════
+   GRAPHIQUE TEMPS RÉEL (Temp + Humidité)
+══════════════════════════════════════ */
+const MAX_PTS = 30;
+const rtLabels = Array(MAX_PTS).fill('');
+const rtTemp   = Array(MAX_PTS).fill(null);
+const rtHum    = Array(MAX_PTS).fill(null);
+
+const ctxRT = document.getElementById('chart-realtime').getContext('2d');
+const chartRT = new Chart(ctxRT, {
+    type: 'line',
+    data: {
+        labels: rtLabels,
+        datasets: [
+            {
+                label: 'Température (°C)',
+                data: rtTemp,
+                borderColor: '#8b5cf6',
+                backgroundColor: 'rgba(139,92,246,.08)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0,
+                yAxisID: 'yTemp',
+            },
+            {
+                label: 'Humidité (%)',
+                data: rtHum,
+                borderColor: '#f8961e',
+                backgroundColor: 'rgba(248,150,30,.08)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 0,
+                yAxisID: 'yHum',
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 0 },
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+            x: { display: false },
+            yTemp: {
+                type: 'linear',
+                position: 'left',
+                title: { display: true, text: '°C', color: '#8b5cf6' },
+                grid: { color: '#e5e7eb' },
+                ticks: { color: '#8b5cf6' }
+            },
+            yHum: {
+                type: 'linear',
+                position: 'right',
+                title: { display: true, text: '%', color: '#f8961e' },
+                grid: { drawOnChartArea: false },
+                ticks: { color: '#f8961e' }
+            }
+        },
+        plugins: { legend: { position: 'bottom' } }
+    }
+});
+
+function pushChart(temp, hum) {
+    const t = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    rtLabels.push(t);    rtLabels.shift();
+    rtTemp.push(temp);   rtTemp.shift();
+    rtHum.push(hum);     rtHum.shift();
+    chartRT.update('none');
+}
+
+/* ══════════════════════════════════════
+   GRAPHIQUE RÉPARTITION RISQUES AVC
+══════════════════════════════════════ */
+const ctxRisk = document.getElementById('chart-risk').getContext('2d');
+new Chart(ctxRisk, {
+    type: 'doughnut',
+    data: {
+        labels: ['Risque Faible/Modéré', 'Risque Élevé'],
+        datasets: [{
+            data: [1106, 142],
+            backgroundColor: ['#4cc9f0', '#f72585'],
+            borderWidth: 0,
+            hoverOffset: 4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+        cutout: '70%'
+    }
+});
+
+/* ══════════════════════════════════════
+   MODALE DÉCONNEXION
+══════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.getElementById('logout-modal').classList.remove('open');
+});
+document.getElementById('logout-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('logout-modal'))
+        document.getElementById('logout-modal').classList.remove('open');
+});
+</script>
+</body>
+</html>
